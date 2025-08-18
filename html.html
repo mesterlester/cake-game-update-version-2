@@ -1,0 +1,3228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#d2691e" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="cake-icon-192.png">
+<title>cake game</title>
+<style>
+  body {
+    --bg-color: #fff8f0;
+    --text-color: #333;
+    --text-color-muted: #666;
+    --primary-color: #d2691e;
+    --primary-color-light: #f4a460;
+    --primary-color-translucent: rgba(210, 105, 30, 0.2);
+    --panel-bg: #fff0e6;
+    --panel-border: #d2691e;
+    --button-text: #000;
+    --item-bg: rgba(255, 255, 255, 0.7);
+    --topbar-bg: #f8f0e8;
+    --input-bg: #fff;
+    --input-border: #d2691e;
+    --font-family: Arial, sans-serif;
+
+    font-family: var(--font-family);
+    text-align: center; margin: 20px auto; background-color: var(--bg-color); color: var(--text-color); max-width: 900px;
+  }
+  body.theme-dark {
+    --bg-color: #1a1a1a; --text-color: #e0e0e0; --text-color-muted: #999; --primary-color: #e67e22; --primary-color-light: #f39c12; --primary-color-translucent: rgba(230, 126, 34, 0.2); --panel-bg: #2c2c2c; --panel-border: #e67e22; --button-text: #fff; --item-bg: #3a3a3a; --topbar-bg: #252525; --input-bg: #333; --input-border: #e67e22;
+  }
+  body.theme-chocolate {
+    --bg-color: #3d2b1f; --text-color: #f5f5dc; --text-color-muted: #d3c5a9; --primary-color: #d2691e; --primary-color-light: #f4a460; --primary-color-translucent: rgba(210, 105, 30, 0.3); --panel-bg: #5a3d2b; --panel-border: #d2691e; --button-text: #fff; --item-bg: #6b4b38; --topbar-bg: #4a3427; --input-bg: #6b4b38; --input-border: #d2691e;
+  }
+
+  h1 { color: var(--primary-color); margin-bottom: 10px; }
+  #topbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    background-color: var(--topbar-bg);
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  
+  #stats, #coins, #speedDisplay {
+    font-size: 16px;
+    font-weight: bold;
+    padding: 6px 12px;
+    background-color: var(--input-bg);
+    color: var(--text-color);
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  #cake-display-area {
+    margin: 0; /* Now part of a flex column, so no top/bottom margin needed */
+    min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+  }
+  .cake-display-item {
+    font-size: 24px; /* Slightly smaller to fit more */
+    color: #ff4500;
+    font-weight: bold;
+    transition: transform 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 15px;
+    border: 3px solid var(--panel-border);
+    border-radius: 12px;
+    background: var(--panel-bg);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  #app-layout {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start; /* Align items to the top */
+  }
+  #content-column {
+    flex: 1; /* Main content takes up available space */
+    display: flex;
+    flex-direction: column;
+    gap: 20px; /* Spacing between shop, panels, etc. */
+  }
+  #side-controls {
+    width: 200px; /* Fixed width for the control panel */
+    position: sticky;
+    top: 20px; /* Stick to the top when scrolling */
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  button {
+    font-size: 14px;
+    padding: 10px 16px;
+    margin: 6px;
+    cursor: pointer;
+    background-color: var(--primary-color-light);
+    color: var(--button-text);
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  button:hover {
+    background-color: var(--primary-color);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  }
+  button:disabled {
+    background-color: #cccccc;
+    color: #666666;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  label { font-size: 14px; }
+
+  #inventory, #shop, #panels {
+    margin-top: 16px;
+    padding: 20px;
+    border: 2px solid var(--panel-border);
+    background-color: var(--panel-bg);
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  #bakery-panel {
+    margin-top: 16px;
+    padding: 20px;
+    border: 2px solid var(--panel-border);
+    background-color: var(--panel-bg);
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  #bakery-panel h2, #bakery-panel h3 {
+    margin-top: 0;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--panel-border);
+  }
+  #reawakening-panel {
+    margin-top: 16px;
+    padding: 20px;
+    border: 2px solid #4a0d66;
+    background-color: #f2e6ff;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    color: #3d0a54;
+  }
+  #ascension-panel {
+    margin-top: 16px;
+    padding: 20px;
+    border: 2px solid #ffcc00;
+    background-color: #1a0033;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    color: #f0e6ff;
+  }
+  #reawakening-panel {
+    margin-top: 16px;
+    padding: 20px;
+    border: 2px solid #4a0d66;
+    background-color: #f2e6ff;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    color: #3d0a54;
+  }
+  
+  #inventory h2, #shop h2, #panels h2 {
+    margin-top: 0;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--panel-border);
+  }
+  #reawakening-panel h2, #reawakening-panel h3, #ascension-panel h2, #ascension-panel h3 {
+    margin-top: 0;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #8e44ad;
+  }
+  #inventory { max-height: 320px; overflow-y: auto; }
+  .cake-item {
+    font-size: 16px;
+    margin: 4px 0;
+    padding: 8px;
+    border-radius: 6px;
+    background-color: var(--item-bg);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: all 0.2s ease;
+    align-items: center;
+  }
+  .cake-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+  }
+  
+  #shop-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #bakery-upgrades {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #shop-buttons button {
+    text-align: left;
+    padding: 10px;
+    font-size: 14px;
+    background-color: var(--topbar-bg);
+    border: 1px solid var(--panel-border);
+    color: var(--text-color);
+  }
+  #bakery-upgrades button {
+    text-align: left;
+    padding: 10px;
+    font-size: 14px;
+    background-color: var(--topbar-bg);
+    border: 1px solid var(--panel-border);
+    color: var(--text-color);
+  }
+  #shop-buttons button:hover {
+    background-color: var(--primary-color-light);
+    color: white;
+  }
+  #shop-buttons button:disabled {
+    background-color: #e0d6cc;
+    color: #888;
+    cursor: not-allowed;
+  }
+  #bakery-upgrades button:hover {
+    background-color: var(--primary-color-light);
+    color: white;
+  }
+  #bakery-upgrades button:disabled {
+    background-color: #e0d6cc;
+    color: #888;
+    cursor: not-allowed;
+  }
+
+
+  
+  #achievements-list {
+    min-height: 100px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 8px;
+    background-color: var(--item-bg);
+    border-radius: 6px;
+  }
+  #achievements-list > div {
+    margin: 6px 0;
+    padding: 6px;
+    border-radius: 4px;
+    background-color: var(--topbar-bg);
+  }
+  
+  #prestige-info {
+    font-size: 18px;
+    font-weight: bold;
+    padding: 10px;
+    background-color: var(--item-bg);
+    border-radius: 6px;
+    margin: 10px 0;
+  }
+  #bakery-info {
+    font-size: 18px;
+    font-weight: bold;
+    padding: 10px;
+    background-color: var(--item-bg);
+    border-radius: 6px;
+    margin: 10px 0;
+  }
+  
+  #prestige-benefits {
+    background-color: var(--item-bg);
+    padding: 10px;
+    border-radius: 6px;
+    margin: 10px 0;
+  }
+  
+  #prestigeBtn {
+    font-size: 16px;
+    padding: 12px 20px;
+    margin: 10px 0;
+  }
+  #reawakenBtn {
+    font-size: 16px;
+    padding: 12px 20px;
+    margin: 10px 0;
+    background-color: #8e44ad;
+    color: white; /* Added to make text visible */
+  }
+  #ascendBtn {
+    font-size: 16px;
+    padding: 12px 20px;
+    margin: 10px 0;
+    background-color: #ffaa00;
+    color: #1a0033;
+  }
+
+  .rarity-common { color: black; }
+  .rarity-rare { color: blue; }
+  .rarity-epic { color: purple; }
+  .rarity-mythic { color: orange; }
+  .rarity-cursed { color: red; font-weight: bold; text-shadow: 1px 1px black; }
+  .rarity-ultra { color: magenta; font-weight: bold; text-shadow: 2px 2px gold; }
+  .rarity-divine { color: #00bfff; font-weight: bold; text-shadow: 1px 1px 2px #fff, 0 0 1em #00bfff, 0 0 0.2em #00bfff; }
+  .rarity-cosmic { background: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00, #ff00ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: bold; animation: cosmic-glow 2s linear infinite; background-size: 200% auto; }
+  .rarity-singularity { color: #fff; background-color: #000; padding: 0 4px; border-radius: 3px; font-weight: bold; text-shadow: 0 0 5px #fff; }
+  .rarity-impossible { color: #ff4500; font-family: 'Courier New', monospace; font-weight: bold; text-shadow: 1px 1px #000, -1px -1px #000; letter-spacing: 2px; }
+  .rarity-transcendent { color: #00ffff; font-weight: bold; text-shadow: 0 0 5px #00ffff, 0 0 10px #fff, 0 0 15px #00ffff; }
+  .rarity-unreal {
+    background: linear-gradient(90deg, red, blue);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: unreal-glitch 1s infinite;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+  }
+  .rarity-finality { color: #ff2222; font-weight: bold; text-shadow: 0 0 8px #ff0000, 0 0 10px #000; }
+  .rarity-null { color: #888; font-style: italic; text-decoration: line-through; }
+
+  @keyframes cosmic-glow {
+    to {
+      background-position: 200% center;
+    }
+  }
+  @keyframes unreal-glitch {
+    0% { transform: skewX(0); }
+    25% { transform: skewX(10deg); text-shadow: 2px 2px #0ff; }
+    50% { transform: skewX(-10deg); }
+    75% { transform: skewX(5deg); text-shadow: -2px -2px #f0f; }
+    100% { transform: skewX(0); }
+  }
+
+  #stats, #coins, #speedDisplay { margin-top: 8px; font-size: 16px; }
+  #shop h2, #inventory h2, #panels h2 { margin-top: 0; }
+
+  /* Toasts */
+  #toast-container {
+    position: fixed; top: 20px; right: 20px; z-index: 1000;
+    display: flex; flex-direction: column; align-items: flex-end;
+  }
+  .toast {
+    padding: 12px 20px; border-radius: 8px; color: white; font-size: 14px;
+    margin-bottom: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    animation: slideInAndOut 4s forwards ease-in-out;
+  }
+  .toast.success { background-color: #28a745; }
+  .toast.error { background-color: #dc3545; }
+  .toast.info { background-color: #17a2b8; }
+  @keyframes slideInAndOut {
+    0% { transform: translateX(110%); opacity: 0; }
+    15%, 85% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(110%); opacity: 0; }
+  }
+  body.no-toast-anim .toast {
+    animation: none;
+  }
+
+  /* Modal (Cakepedia) */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 900;
+    align-items: center; justify-content: center;
+  }
+  .modal {
+    background: var(--panel-bg); width: min(90vw, 800px); max-height: 80vh; overflow: auto; border-radius: 10px; padding: 16px;
+    border: 2px solid var(--panel-border);
+  }
+  .modal h3 { margin-top: 0; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; background: var(--primary-color-light); color: var(--button-text); font-size: 12px; margin: 2px; }
+
+  .sell-button {
+    font-size: 12px;
+    padding: 4px 8px;
+    margin: 0 0 0 10px;
+    background-color: #e5534b;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    box-shadow: none;
+  }
+
+  .sell-button:hover {
+    background-color: #c0392b;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* Small util */
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .sep { height: 10px; }
+  
+  /* Leaderboard styles */
+  #playerName {
+    padding: 8px 12px;
+    border: 2px solid var(--input-border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    background-color: var(--input-bg);
+    color: var(--text-color);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  #playerName:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px var(--primary-color-translucent);
+  }
+  
+  .leaderboard-entry {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px;
+    margin: 4px 0;
+    border-radius: 4px;
+    background-color: var(--panel-bg);
+  }
+  
+  .leaderboard-rank {
+    font-weight: bold;
+    min-width: 30px;
+  }
+  
+  .leaderboard-name {
+    flex-grow: 1;
+    text-align: left;
+    padding: 0 10px;
+  }
+  
+  .leaderboard-score {
+    font-weight: bold;
+    min-width: 100px;
+    text-align: right;
+  }
+  
+  /* Prestige upgrades */
+  .prestige-upgrade {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px;
+    margin: 4px 0;
+    border-radius: 4px;
+    background-color: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+  }
+  
+  .prestige-upgrade-info {
+    text-align: left;
+    flex-grow: 1;
+  }
+  
+  .prestige-upgrade-name {
+    font-weight: bold;
+  }
+  
+  .prestige-upgrade-desc {
+    font-size: 12px;
+    color: var(--text-color-muted);
+  }
+  
+  .prestige-upgrade-cost {
+    font-weight: bold;
+    margin: 0 10px;
+  }
+  
+  .prestige-upgrade-button {
+    font-size: 12px;
+    padding: 4px 8px;
+    background-color: var(--primary-color-light);
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  
+  .prestige-upgrade-button:hover {
+    background-color: var(--primary-color);
+    color: white;
+  }
+  
+  .prestige-upgrade-button:disabled {
+    background-color: #cccccc;
+    color: #666666;
+    cursor: not-allowed;
+  }
+  
+  .fusion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 10px 0;
+  }
+  
+  .fusion-cake {
+    padding: 8px;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    background-color: var(--panel-bg);
+    cursor: pointer;
+    text-align: center;
+  }
+  
+  .fusion-cake.selected {
+    background-color: var(--primary-color-light);
+    color: white;
+  }
+  
+  .fusion-result {
+    min-height: 60px;
+    padding: 10px;
+    margin: 10px 0;
+    border: 2px dashed var(--panel-border);
+    border-radius: 8px;
+    background-color: var(--panel-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* Special Effects */
+  #sfx-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none; /* Let clicks pass through */
+    opacity: 0;
+    background-color: transparent;
+  }
+
+  @keyframes prestige-flash-anim {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 0.7; }
+  }
+
+  body.prestige-flash #sfx-overlay {
+    background-color: #ffd700; /* Gold color */
+    animation: prestige-flash-anim 0.6s ease-out;
+  }
+
+  @keyframes reawaken-fade-anim {
+    0% { opacity: 0; }
+    40% { opacity: 1; } /* Fade in and hold */
+    60% { opacity: 1; }
+    100% { opacity: 0; } /* Fade out */
+  }
+
+  body.reawaken-effect #sfx-overlay {
+    background-color: #0c001f; /* Deep purple/black */
+    animation: reawaken-fade-anim 2s ease-in-out;
+  }
+
+  @keyframes twice-baked-flash-anim {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 0.8; }
+  }
+
+  body.twice-baked-effect #sfx-overlay {
+    background-color: #ff4500; /* Fiery orange */
+    animation: twice-baked-flash-anim 0.5s ease-in-out;
+  }
+
+  @keyframes cake-shake-anim {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translate(-2px, 0) rotate(-1deg); }
+    20%, 40%, 60%, 80% { transform: translate(2px, 0) rotate(1deg); }
+  }
+
+  .cake-display-item.twice-baked-shake {
+    animation: cake-shake-anim 0.5s cubic-bezier(.36,.07,.19,.97) both;
+  }
+
+  /* Settings Modal */
+  .setting-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .setting-item label {
+    flex-grow: 1;
+    text-align: left;
+  }
+  .setting-item select, .setting-item input[type="checkbox"] {
+    margin-left: 10px;
+  }
+  fieldset {
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    padding: 10px 15px;
+    margin-bottom: 15px;
+  }
+  legend {
+    font-weight: bold;
+    color: var(--primary-color);
+    padding: 0 5px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🍰 Cake Game 🍰</h1>
+
+<div id="topbar" class="row">
+  <div id="stats">Collected: 0 | Top Rarity: None</div>
+  <div id="coins">Coins: 0</div>
+  <div id="speedDisplay">Auto-Roll Speed: N/A</div>
+  <div>
+    <label for="playerName">Player Name:</label>
+    <input type="text" id="playerName" placeholder="Enter your name" maxlength="20" />
+  </div>
+</div>
+
+<div id="app-layout">
+  <div id="content-column">
+    <div id="cake-display-area">
+      <div class="cake-display-item">Click below to find a cake!</div>
+    </div>
+
+    <div id="shop">
+      <h2>🏪 Shop</h2>
+      <div id="shop-buttons"></div>
+    </div>
+
+    <div id="bakery-panel">
+      <h2>🍞 Your Bakery</h2>
+      <div id="bakery-info">CPS: 0</div>
+      <h3>Upgrades</h3>
+      <div id="bakery-upgrades"></div>
+    </div>
+
+    <div id="panels" class="row">
+      <div style="flex:1; min-width:260px;">
+        <h2>🏆 Achievements</h2>
+        <div id="achievements-list">No achievements yet.</div>
+      </div>
+      <div style="flex:1; min-width:260px;">
+        <h2>✨ Prestige</h2>
+        <div id="prestige-info">Prestige Level: 0 | Frosting Shards: 0</div>
+        <div id="prestige-benefits" style="font-size:14px;">
+        • +15% coins per prestige • Rarer add-ons appear more often<br>
+          • Unlock prestige upgrades with frosting shards
+        </div>
+        <div class="sep"></div>
+        <button id="prestigeBtn" onclick="doPrestige()" disabled>Prestige (requires 250 unique cakes)</button>
+        <div class="sep"></div>
+        <h3>🔮 Prestige Upgrades</h3>
+        <div id="prestige-upgrades"></div>
+      </div>
+    </div>
+
+    <div id="reawakening-panel">
+      <h2>🌌 Reawakening</h2>
+      <div id="reawakening-info">Reawakening Level: 0 | Essence of Cake: 0</div>
+      <div id="reawakening-benefits" style="font-size:14px; margin: 10px 0; background-color: rgba(255, 255, 255, 0.7); padding: 10px; border-radius: 6px;">
+        • Resets Prestige, Shards, and all progress for <strong>Essence of Cake</strong>.<br>
+        • Essence unlocks permanent Cosmic Perks that survive all resets.
+      </div>
+      <div class="sep"></div>
+      <button id="reawakenBtn" onclick="doReawaken()" disabled>Reawaken (requires Prestige Level 10)</button>
+      <div class="sep"></div>
+      <h3>🪐 Cosmic Perks</h3>
+      <div id="cosmic-perks"></div>
+    </div>
+
+    <div id="ascension-panel" style="display: none;">
+      <h2>🌟 Ascension</h2>
+      <div id="ascension-info">Ascension Level: 0 | Stardust: 0</div>
+      <div id="ascension-benefits" style="font-size:14px; margin: 10px 0; background-color: rgba(255, 255, 255, 0.7); padding: 10px; border-radius: 6px;">
+        • Resets EVERYTHING, including Reawakening and Cosmic Perks, for <strong>Stardust</strong>.<br>
+        • Stardust unlocks permanent Galactic Blessings that are never reset.
+      </div>
+      <div class="sep"></div>
+      <button id="ascendBtn" onclick="doAscend()" disabled>Ascend (requires Reawakening Level 5)</button>
+      <div class="sep"></div>
+      <h3>🌌 Galactic Blessings</h3>
+      <div id="galactic-blessings"></div>
+    </div>
+
+    <div id="inventory">
+      <h2>🍰 Your Cake Collection</h2>
+      <div id="cake-list">No cakes collected yet.</div>
+    </div>
+  </div>
+
+  <div id="side-controls">
+    <button onclick="manualFindCake()">Find Cake</button>
+    <button id="auto-roll-toggle" onclick="toggleAuto()">Toggle Auto Reroll</button>
+    <button onclick="sortInventory()">Sort by Rarity</button>
+    <button onclick="resetGame()">Restart Game</button>
+    <div class="sep"></div>
+    <button onclick="toggleModal('cakepedia', true)">Cakepedia</button>
+    <button onclick="toggleModal('leaderboard', true)">Leaderboard</button>
+    <button onclick="toggleModal('gallery', true)">Gallery</button>
+    <button onclick="toggleModal('challenges', true)">Daily Challenges</button>
+    <button onclick="toggleModal('fusion', true)">Cake Fusion</button>
+    <button onclick="toggleModal('settings', true)">Settings</button>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<!-- Cakepedia modal -->
+<div id="cakepedia-backdrop" class="modal-backdrop" onclick="toggleModal('cakepedia', false)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="row" style="justify-content: space-between;">
+      <h3>📖 Cakepedia</h3>
+      <button onclick="toggleModal('cakepedia', false)">Close</button>
+    </div>
+    <div id="cakepedia-stats"></div>
+    <div class="sep"></div>
+    <div id="cakepedia-list"></div>
+    <div id="cakepedia-analysis" style="margin-top: 20px; text-align: left; border-top: 1px solid var(--panel-border); padding-top: 15px;">
+      <h4>How many different cakes are there?</h4>
+      <p>The number of different cakes is virtually infinite! Cakes are procedurally generated by combining different parts:</p>
+      <ul>
+        <li><strong>Flavors:</strong> <span id="flavor-count"></span> different types.</li>
+        <li><strong>Styles:</strong> <span id="style-count"></span> different types.</li>
+        <li><strong>Adjectives:</strong> A pool of <span id="adjective-count"></span> words.</li>
+        <li><strong>Extras:</strong> A pool of <span id="extra-count"></span> phrases.</li>
+      </ul>
+      <p>A cake name is built like: <code>[Adjectives] [Flavor] [Style] Cake [Extras]</code>.</p>
+      <p>
+        Assuming any combination of these parts is possible, the theoretical number of unique cake names is:
+        <br>
+        (Flavors &times; Styles &times; 2<sup>Adjectives</sup> &times; 2<sup>Extras</sup>) = <strong id="total-cake-combinations">Calculating...</strong>
+      </p>
+      <p>This number is astronomical, far exceeding the estimated number of atoms in the observable universe (roughly 10<sup>80</sup>). It also doesn't account for "Twice-Baked" cakes, Cosmic modifiers that unlock later, or the truly endless possibilities from Cake Fusion.</p>
+    </div>
+  </div>
+  </div>
+  
+  <!-- Leaderboard modal -->
+  <div id="leaderboard-backdrop" class="modal-backdrop" onclick="toggleModal('leaderboard', false)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="row" style="justify-content: space-between;">
+        <h3>🏆 Leaderboard</h3>
+        <button onclick="toggleModal('leaderboard', false)">Close</button>
+      </div>
+      <div id="leaderboard-content">
+        <div id="leaderboard-list">No leaderboard data yet.</div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Fusion modal -->
+  <div id="fusion-backdrop" class="modal-backdrop" onclick="toggleModal('fusion', false)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="row" style="justify-content: space-between;">
+        <h3>🔮 Cake Fusion</h3>
+        <button onclick="toggleModal('fusion', false)">Close</button>
+      </div>
+      <div class="sep"></div>
+      <div>
+        <h4>Select two cakes to fuse:</h4>
+        <div id="fusion-grid" class="fusion-grid">
+          <!-- Cakes will be populated here -->
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div>
+        <h4>Fusion Result:</h4>
+        <div id="fusion-result" class="fusion-result">
+          Select two cakes to see the fusion result
+        </div>
+        <button id="fuse-button" onclick="performFusion()" disabled>Fuse Cakes</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Gallery modal -->
+  <div id="gallery-backdrop" class="modal-backdrop" onclick="toggleModal('gallery', false)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="row" style="justify-content: space-between;">
+        <h3>🖼️ Cake Gallery</h3>
+        <button onclick="toggleModal('gallery', false)">Close</button>
+      </div>
+      <div class="sep"></div>
+      <div id="gallery-content">
+        <div id="gallery-stats"></div>
+        <div class="sep"></div>
+        <div id="gallery-grid" class="fusion-grid">
+          <!-- Gallery items will be populated here -->
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Daily Challenges modal -->
+  <div id="challenges-backdrop" class="modal-backdrop" onclick="toggleModal('challenges', false)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="row" style="justify-content: space-between;">
+        <h3>🏆 Daily Challenges</h3>
+        <button onclick="toggleModal('challenges', false)">Close</button>
+      </div>
+      <div class="sep"></div>
+      <div id="challenges-content">
+        <div id="daily-challenges-list">
+          <!-- Challenges will be populated here -->
+        </div>
+        <div class="sep"></div>
+        <div id="challenge-rewards">
+          <h4>Rewards:</h4>
+          <div id="rewards-list">
+            <!-- Rewards will be populated here -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div id="settings-backdrop" class="modal-backdrop" onclick="toggleModal('settings', false)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="row" style="justify-content: space-between;">
+        <h3>⚙️ Settings</h3>
+        <button onclick="toggleModal('settings', false)">Close</button>
+      </div>
+      <div id="settings-content">
+        <fieldset>
+          <legend>Appearance</legend>
+          <div class="setting-item">
+            <label for="theme-select">Theme:</label>
+            <select id="theme-select" onchange="applySettings()">
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="chocolate">Chocolate</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label for="font-select">Font:</label>
+            <select id="font-select" onchange="applySettings()">
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="'Courier New', monospace">Courier New</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="'Comic Sans MS', cursive">Comic Sans</option>
+            </select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Display</legend>
+          <div class="setting-item">
+            <label for="notation-select">Number Notation:</label>
+            <select id="notation-select" onchange="applySettings()">
+              <option value="long">Long (1,234,567)</option>
+              <option value="standard">Standard (1.23M)</option>
+              <option value="scientific">Scientific (1.23e6)</option>
+            </select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Animations</legend>
+          <div class="setting-item">
+            <label for="toggle-prestige-flash">Enable Prestige Flash</label>
+            <input type="checkbox" id="toggle-prestige-flash" onchange="applySettings()" checked>
+          </div>
+          <div class="setting-item">
+            <label for="toggle-reawaken-fade">Enable Reawaken Fade</label>
+            <input type="checkbox" id="toggle-reawaken-fade" onchange="applySettings()" checked>
+          </div>
+          <div class="setting-item">
+            <label for="toggle-toast-anim">Enable Toast Animations</label>
+            <input type="checkbox" id="toggle-toast-anim" onchange="applySettings()" checked>
+          </div>
+          <div class="setting-item">
+            <label for="toggle-twice-baked-effect">Enable Twice-Baked Effect</label>
+            <input type="checkbox" id="toggle-twice-baked-effect" onchange="applySettings()" checked>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Audio</legend>
+          <div class="setting-item">
+            <label for="toggle-bg-music">Enable Background Music</label>
+            <input type="checkbox" id="toggle-bg-music" onchange="applySettings()" checked>
+          </div>
+          <div class="setting-item">
+            <label for="bg-music-volume">Music Volume</label>
+            <input type="range" id="bg-music-volume" min="0" max="1" step="0.01" value="0.5" oninput="applySettings()">
+          </div>
+          <div class="setting-item">
+            <label for="toggle-sfx">Enable Sound Effects</label>
+            <input type="checkbox" id="toggle-sfx" onchange="applySettings()" checked>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Confirmations</legend>
+          <div class="setting-item">
+            <label for="toggle-prestige-confirm">Show Prestige confirmation</label>
+            <input type="checkbox" id="toggle-prestige-confirm" onchange="applySettings()" checked>
+          </div>
+          <div class="setting-item">
+            <label for="toggle-reawaken-confirm">Show Reawaken confirmation</label>
+            <input type="checkbox" id="toggle-reawaken-confirm" onchange="applySettings()" checked>
+          </div>
+        </fieldset>
+        <fieldset>
+            <legend>Automation</legend>
+            <div class="setting-item" id="auto-prestige-setting" style="display: none;">
+                <label for="toggle-auto-prestige">Enable Auto-Prestige</label>
+                <input type="checkbox" id="toggle-auto-prestige" onchange="applySettings()">
+            </div>
+            <div class="setting-item" id="auto-buyer-setting" style="display: none;">
+                <label for="toggle-auto-buyer">Enable Auto-Buyer (Shop)</label>
+                <input type="checkbox" id="toggle-auto-buyer" onchange="applySettings()">
+            </div>
+        </fieldset>
+        <fieldset>
+          <legend>Data Management</legend>
+          <label for="export-import-area" style="display: block; text-align: left; margin-bottom: 5px;">Export/Import Save Data:</label>
+          <textarea id="export-import-area" rows="4" style="width: 95%; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--input-border);"></textarea>
+          <div class="row">
+            <button onclick="exportSave()">Export</button>
+            <button onclick="importSave()">Import</button>
+          </div>
+        </fieldset>
+      </div>
+    </div>
+  </div>
+  
+  <div id="sfx-overlay"></div>
+
+  <audio id="collect-sound" src="assets/collect.ogg"></audio>
+  <audio id="upgrade-sound" src="assets/upgrade.mp3"></audio>
+  <audio id="background-music" loop src="assets/backgroundmusic.mp3"></audio>
+<script>
+// =========================
+// Data: Base + Add-on model (rarity comes from add-ons only)
+// =========================
+
+// =========================
+// Game state
+// =========================
+
+let collected = [];              // [{name, rarity, class, extrasCount}]
+let autoRoll = false;
+let rollInterval;
+let coins = 0;
+let lifetimeCoins = 0;
+let baseSpeed = 1000; // ms
+let currentSpeed = baseSpeed;
+let bakery = { cps: 0, upgrades: getDefaultBakeryUpgrades() };
+
+function getDefaultBakeryUpgrades() {
+  return { oven: { level: 0, baseCost: 50, costMultiplier: 1.15, baseCps: 0.1, name: "Better Ovens" }, mixer: { level: 0, baseCost: 300, costMultiplier: 1.2, baseCps: 1, name: "Industrial Mixers" }, staff: { level: 0, baseCost: 1500, costMultiplier: 1.25, baseCps: 5, name: "Hire More Bakers" }, ingredients: { level: 0, baseCost: 10000, costMultiplier: 1.3, baseCps: 25, name: "Exotic Ingredients" }, marketing: { level: 0, baseCost: 50000, costMultiplier: 1.35, baseCps: 120, name: "Marketing Campaign" } };
+}
+
+// Daily challenges
+let dailyChallenges = [];
+let lastChallengeDate = "";
+let challengeRewards = { coins: 0, shards: 0 };
+
+let settings = {
+  theme: 'light',
+  font: 'Arial, sans-serif',
+  notation: 'long',
+  prestigeFlash: true,
+  reawakenFade: true,
+  toastAnim: true,
+  prestigeConfirm: true,
+  twiceBakedEffect: true,
+  reawakenConfirm: true,
+  bgMusic: true,
+  bgMusicVolume: 0.5,
+  sfx: true,
+  autoPrestigeActive: false,
+  autoBuyerActive: false
+};
+
+function getDefaultUpgrades() {
+  return {
+    autoRoll: { unlocked: false, cost: 2500 },
+    speed: { level: 0, baseCost: 500, maxLevel: 10 },
+    coins: { level: 0, baseCost: 100, maxLevel: 25 },
+    luck: { level: 0, baseCost: 200, maxLevel: 20 },
+    cakesPerRoll: { level: 0, baseCost: 1000, maxLevel: 4 }
+  };
+
+}
+let upgrades = getDefaultUpgrades();
+
+// Prestige
+let prestige = {
+  level: 0,
+  shards: 0
+};
+
+// Reawakening
+let reawakening = {
+  level: 0,
+  essence: 0
+};
+
+// Ascension
+let ascension = {
+  level: 0,
+  stardust: 0
+};
+
+// Galactic Blessings (survive all resets, even hard ones)
+function getDefaultGalacticBlessings() {
+  return {
+    essenceAmplifier: { level: 0, cost: 1, name: "Essence Amplifier", desc: "Gain +1 bonus Essence of Cake per Reawakening." },
+    cosmicPerkDiscount: { level: 0, cost: 2, name: "Cosmic Discount", desc: "Cosmic Perks cost 10% less Essence per level (max 50%)." },
+    bakeryOverdrive: { level: 0, cost: 1, name: "Bakery Overdrive", desc: "Your Bakery's CPS is boosted by 50% per level." },
+    prestigeHeadstart: { level: 0, cost: 3, name: "Prestige Headstart", desc: "Start with 1 free Prestige level after each Reawakening." },
+    autoPrestige: { level: 0, cost: 5, name: "Auto-Prestige", desc: "Unlocks the ability to automatically prestige when available.", maxLevel: 1 },
+    autoBuyer: { level: 0, cost: 10, name: "Auto-Buyer", desc: "Unlocks the ability to automatically buy affordable shop upgrades.", maxLevel: 1 }
+  };
+}
+let galacticBlessings = getDefaultGalacticBlessings();
+// Cosmic Perks (survive all resets)
+function getDefaultCosmicPerks() {
+  return {
+    shardCatalyst: { level: 0, cost: 1, name: "Shard Catalyst", desc: "Gain +10% more Frosting Shards from Prestige." },
+    cosmicStart: { level: 0, cost: 1, name: "Cosmic Start", desc: "Start with 10,000 coins after each Prestige." },
+    twiceBaked: { level: 0, cost: 2, name: "Twice-Baked Cakes", desc: "2% chance per level for a cake to be 'Twice-Baked', tripling its coin value and giving a 2.5x rarity bump." }
+  };
+}
+let cosmicPerks = getDefaultCosmicPerks();
+
+// Prestige upgrades
+function getDefaultPrestigeUpgrades() {
+  return {
+    autoSpeed: { level: 0, cost: 3, name: "Auto-Roll Speed Boost", desc: "Increase auto-roll speed by 10% per level" },
+    coinMultiplier: { level: 0, cost: 5, name: "Coin Multiplier Boost", desc: "Increase coin multiplier by 5% per level" },
+    luckBoost: { level: 0, cost: 8, name: "Luck Boost", desc: "Increase luck level by 1 per level" },
+    rareFinder: { level: 0, cost: 12, name: "Rare Cake Finder", desc: "Increase chance of rare cakes by 5% per level" },
+    cakesPerRoll: { level: 0, cost: 25, name: "Multi-Cake Roll", desc: "Get +1 cake per roll for each level." }
+  };
+}
+let prestigeUpgrades = getDefaultPrestigeUpgrades();
+
+// Achievements
+const achievements = [
+  { id: "first_cake", name: "First Slice", desc: "Collect your first cake.", unlocked: false, check: () => collected.length >= 1 },
+  { id: "first_rare", name: "Not Bad", desc: "Collect a Rare or better cake.", unlocked: false, check: () => collected.some(c => rankIndex(c.rarity) >= rankIndex("Rare")) },
+  { id: "first_mythic", name: "Now We’re Baking", desc: "Collect a Mythic or better cake.", unlocked: false, check: () => collected.some(c => rankIndex(c.rarity) >= rankIndex("Mythic")) },
+  { id: "ultra_find", name: "Ultra Instinct", desc: "Collect an Ultra cake.", unlocked: false, check: () => collected.some(c => c.rarity === "Ultra") },
+  { id: "null_find", name: "Broken Reality", desc: "Find a [NULL] cake.", unlocked: false, check: () => collected.some(c => c.rarity === "[NULL]") },
+  { id: "coins_1k", name: "Sweet Tooth", desc: "Earn 1,000 lifetime coins.", unlocked: false, check: () => lifetimeCoins >= 1000 },
+  { id: "collection_50", name: "Curator", desc: "Collect 50 unique cakes.", unlocked: false, check: () => collected.length >= 50 },
+  { id: "triple_addon", name: "Overloaded", desc: "Find a cake with 3 or more add-ons.", unlocked: false, check: () => collected.some(c => c.addonCount >= 3) },
+  { id: "penta_addon", name: "Fully Loaded", desc: "Find a cake with 5 or more add-ons.", unlocked: false, check: () => collected.some(c => c.addonCount >= 5) },
+  { id: "deca_addon", name: "Why So Many?", desc: "Find a cake with 10 or more add-ons.", unlocked: false, check: () => collected.some(c => c.addonCount >= 10) },
+  { id: "prestige_1", name: "Prestige Novice", desc: "Reach Prestige Level 1.", unlocked: false, check: () => prestige.level >= 1 },
+  { id: "reawaken_1", name: "Cosmic Baker", desc: "Reach Reawakening Level 1.", unlocked: false, check: () => reawakening.level >= 1 },
+  { id: "ascend_1", name: "Universal Truth", desc: "Reach Ascension Level 1.", unlocked: false, check: () => ascension.level >= 1 },
+  { id: "fifteen_addon", name: "Excessively Decorated", desc: "Find a cake with 15 or more add-ons.", unlocked: false, check: () => collected.some(c => c.addonCount >= 15) },
+  { id: "twenty_addon", name: "Is There Cake In There?", desc: "Find a cake with 20 or more add-ons.", unlocked: false, check: () => collected.some(c => c.addonCount >= 20) },
+  { id: "thirty_addon", name: "The Everything Cake", desc: "Find a cake with 30 or more add-ons.", unlocked: false, check: () => collected.some(c => c.addonCount >= 30) },
+  { id: "prestige_5", name: "Prestige Master", desc: "Reach Prestige Level 5.", unlocked: false, check: () => prestige.level >= 5 },
+  { id: "collection_100", name: "Cake Connoisseur", desc: "Collect 100 unique cakes.", unlocked: false, check: () => collected.length >= 100 },
+  { id: "coins_10k", name: "Sugar Rush", desc: "Earn 10,000 lifetime coins.", unlocked: false, check: () => lifetimeCoins >= 10000 },
+  { id: "collection_200", name: "Cake Collector Supreme", desc: "Collect 200 unique cakes.", unlocked: false, check: () => collected.length >= 200 },
+  { id: "coins_100k", name: "Sweet Millionaire", desc: "Earn 100,000 lifetime coins.", unlocked: false, check: () => lifetimeCoins >= 100000 },
+  { id: "durian_cake", name: "Feeling Thorny?", desc: "Collect a Durian cake.", unlocked: false, check: () => collected.some(c => c.name.includes("Durian")) },
+  { id: "error_cake", name: "404 Cake Not Found", desc: "Collect an Error 404 cake.", unlocked: false, check: () => collected.some(c => c.name.includes("Error 404")) },
+  { id: "self_aware_cake", name: "Self-Awareness", desc: "Collect a Self-Aware cake.", unlocked: false, check: () => collected.some(c => c.name.includes("Self-Aware")) },
+  { id: "breakfast_cake", name: "Breakfast of Champions", desc: "Collect a Pancake Stack or Waffle Cone cake.", unlocked: false, check: () => collected.some(c => c.name.includes("Pancake Stack") || c.name.includes("Waffle Cone")) },
+  { id: "aromatic_cake", name: "Aromatic Delight", desc: "Collect a Lavender or Rose cake.", unlocked: false, check: () => collected.some(c => c.name.includes("Lavender") || c.name.includes("Rose")) },
+  { id: "decadent_cake", name: "Decadence", desc: "Collect a Decadent cake.", unlocked: false, check: () => collected.some(c => c.name.includes("Decadent")) },
+  { id: "moist_cake", name: "The Forbidden Word", desc: "Collect a Moist cake.", unlocked: false, check: () => collected.some(c => c.name.includes("Moist")) },
+  { id: "auto_clicker_user", name: "Carpal Tunnel Syndrome", desc: "You seem to be clicking very fast...", unlocked: false, check: () => false } // Special check
+];
+
+// =========================
+// UI helpers
+// =========================
+
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  if (!settings.toastAnim) toast.style.animation = 'none';
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+function playSound(id) {
+  if (!settings.sfx) return;
+  const sound = document.getElementById(id);
+  if (sound) {
+    sound.currentTime = 0;
+    sound.play().catch(e => {
+      // This can happen if sounds are spammed. It's safe to ignore.
+    });
+  }
+}
+
+function formatNumber(num) {
+  if (num < 1000) return num.toString();
+  const notation = settings.notation || 'long';
+
+  if (notation === 'long') {
+    return num.toLocaleString();
+  }
+
+  if (notation === 'scientific') {
+    return num.toExponential(2);
+  }
+
+  if (notation === 'standard') {
+    const suffixes = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+    const i = Math.floor(Math.log10(num) / 3);
+    if (i >= suffixes.length) return num.toExponential(2);
+    const shortNum = (num / Math.pow(1000, i)).toFixed(2);
+    return shortNum + suffixes[i];
+  }
+  return num.toLocaleString(); // Fallback
+}
+
+function randomItem(list){ return list[Math.floor(Math.random()*list.length)]; }
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function renderShop(){
+  const shopDiv = document.getElementById("shop-buttons");
+
+  const autoRollButtonHTML = upgrades.autoRoll.unlocked
+    ? `<button disabled>Auto-Roll — Purchased</button>`
+    : `<button onclick="buyUpgrade('autoRoll')" ${coins < upgrades.autoRoll.cost ? 'disabled' : ''}>Auto-Roll — Cost: ${formatNumber(upgrades.autoRoll.cost)} coins</button>`;
+
+  const createLeveledButton = (type, name) => {
+    const upg = upgrades[type];
+    const cost = getUpgradeCost(type);
+    const canAfford = coins >= cost;
+    const levelText = `Lvl ${upg.level}/${upg.maxLevel}`;
+
+    if (upg.level >= upg.maxLevel) {
+      return `<button disabled>${name} (${levelText}) — MAXED OUT</button>`;
+    }
+    return `<button onclick="buyUpgrade('${type}')" ${!canAfford ? 'disabled' : ''}>${name} (${levelText}) — Cost: ${formatNumber(cost)} coins</button>`;
+  };
+
+  shopDiv.innerHTML = `
+    ${autoRollButtonHTML}
+    ${createLeveledButton('speed', 'Speed Upgrade')}
+    ${createLeveledButton('coins', 'Coin Multiplier')}
+    ${createLeveledButton('luck', 'Extra Luck')}
+    ${createLeveledButton('cakesPerRoll', 'Extra Cake Roll')}
+  `;
+}
+
+function getUpgradeCost(type){
+  return Math.floor(upgrades[type].baseCost * Math.pow(1.5, upgrades[type].level));
+}
+
+function buyUpgrade(type){
+  if (type === 'autoRoll') {
+    const cost = upgrades.autoRoll.cost;
+    if (coins >= cost && !upgrades.autoRoll.unlocked) {
+      coins -= cost;
+      upgrades.autoRoll.unlocked = true;
+      playSound('upgrade-sound');
+      updateCoinsUI();
+      showToast("Auto-Roll purchased!");
+      renderShop();
+      saveGame();
+    }
+    return;
+  }
+
+  const upgrade = upgrades[type];
+  if (upgrade.maxLevel !== undefined && upgrade.level >= upgrade.maxLevel) {
+    showToast("This upgrade is already at its maximum level!", 'info');
+    return;
+  }
+
+  const cost = getUpgradeCost(type);
+  if(coins < cost) return;
+
+  coins -= cost;
+  upgrade.level++;
+  playSound('upgrade-sound');
+  updateCoinsUI();
+
+  if(type === 'speed'){
+    currentSpeed = Math.max(25, baseSpeed - upgrades.speed.level * 100 - prestigeUpgrades.autoSpeed.level * 10);
+    if(autoRoll){ clearInterval(rollInterval); rollInterval = setInterval(findCake, currentSpeed); }
+    document.getElementById("speedDisplay").textContent = `Auto-Roll Speed: ${currentSpeed} ms`;
+    showToast(`Speed Upgraded! New delay: ${currentSpeed}ms`);
+  }
+  else if(type === 'coins'){
+    showToast(`Coin Multiplier is now x${upgrades.coins.level+1}!`);
+  }
+  else if(type === 'luck'){
+    showToast(`Extra Luck increased to level ${upgrades.luck.level}! Rarer add-ons and more of them.`);
+  }
+  else if(type === 'cakesPerRoll'){
+    showToast(`You will now find ${upgrades.cakesPerRoll.level + 1} cakes per roll!`);
+  }
+
+  renderShop();
+  saveGame();
+}
+
+function sellCake(cakeName, event) {
+  event.stopPropagation();
+  const cakeIndex = collected.findIndex(c => c.name === cakeName);
+  if (cakeIndex === -1) return;
+  const cake = collected[cakeIndex];
+  const sellValue = Math.floor(getCoinValue(cake.rarity) * 0.5);
+  if (confirm(`Are you sure you want to sell "${cake.name}" for ${formatNumber(sellValue)} coins? This will remove it from your collection permanently.`)) {
+    coins += sellValue;
+    lifetimeCoins += sellValue;
+    collected.splice(cakeIndex, 1);
+    updateChallengeProgress("sell");
+    showToast(`Sold ${cake.name} for ${formatNumber(sellValue)} coins.`, 'info');
+    updateCoinsUI();
+    updateInventory();
+    updatePrestigeUI();
+    renderCakepedia();
+    saveGame();
+  }
+}
+
+// =========================
+// Rarity logic (add-on based)
+// =========================
+
+const tiers = ["Common","Rare","Epic","Mythic","Cursed","Ultra", "Divine", "Cosmic", "Singularity", "Impossible", "Transcendent", "Unreal", "Finality", "[NULL]"];
+const tierClass = {
+  "Common":"rarity-common",
+  "Rare":"rarity-rare",
+  "Epic":"rarity-epic",
+  "Mythic":"rarity-mythic",
+  "Cursed":"rarity-cursed",
+  "Ultra":"rarity-ultra",
+  "Divine": "rarity-divine",
+  "Cosmic": "rarity-cosmic",
+  "Singularity": "rarity-singularity",
+  "Impossible": "rarity-impossible",
+  "Transcendent": "rarity-transcendent",
+  "Unreal": "rarity-unreal",
+  "Finality": "rarity-finality",
+  "[NULL]": "rarity-null",
+};
+function rankIndex(t){ return tiers.indexOf(t); }
+
+// Map total bump to a tier
+function bumpToTier(totalBump){
+  // Apply rare finder bonus
+  const bonus = prestigeUpgrades.rareFinder.level * 0.5;
+  const adjustedBump = totalBump + bonus;
+  
+  if (adjustedBump >= 85) return "[NULL]";
+  if (adjustedBump >= 75) return "Finality";
+  if (adjustedBump >= 65) return "Unreal";
+  if (adjustedBump >= 55) return "Transcendent";
+  if (adjustedBump >= 45) return "Impossible";
+  if (adjustedBump >= 38) return "Singularity";
+  if (adjustedBump >= 32) return "Cosmic";
+  if (adjustedBump >= 27) return "Divine";
+  if (adjustedBump >= 22) return "Ultra";
+  if (adjustedBump >= 17) return "Cursed";
+  if (adjustedBump >= 12) return "Mythic";
+  if (adjustedBump >= 7) return "Epic";
+  if (adjustedBump >= 3) return "Rare";
+  return "Common";
+}
+
+// Effective weight amplifier for luck and prestige (biases toward higher-bump items)
+function effectiveWeight(item){
+  const luck = upgrades.luck.level + prestigeUpgrades.luckBoost.level;
+  const prestigeBias = 1 + 0.05 * prestige.level;
+  // Higher bump scales more with luck; base +20% per luck level per bump
+  const scale = 1 + 0.20 * luck * item.bump;
+  return Math.max(1, Math.floor(item.weight * scale * prestigeBias));
+}
+
+// Weighted choice helper (returns a single item from an array of objects with weight)
+function weightedChoice(pool){
+  const total = pool.reduce((sum, it) => sum + effectiveWeight(it), 0);
+  let r = Math.random() * total;
+  for (const it of pool){
+    r -= effectiveWeight(it);
+    if (r <= 0) return it;
+  }
+  return pool[pool.length - 1];
+}
+
+// Decide if we add an adjective (base 80%, improved by luck and prestige, capped)
+function chooseAdjectives(allAdjectives) {
+    const chosen = [];
+    let pool = [...allAdjectives];
+    const maxAdjectives = 4; // Allow up to 4 adjectives, as requested.
+
+    // Base probabilities for getting 1st, 2nd, 3rd, etc., adjective.
+    const baseProbabilities = [0.80, 0.30, 0.10, 0.05];
+    const luckFactor = 0.02 * upgrades.luck.level + 0.01 * prestige.level + 0.05 * prestigeUpgrades.rareFinder.level;
+
+    for (let i = 0; i < maxAdjectives; i++) {
+        if (i >= baseProbabilities.length) break;
+
+        const probability = Math.min(0.95, baseProbabilities[i] + luckFactor);
+
+        if (pool.length > 0 && Math.random() < probability) {
+            const picked = weightedChoice(pool);
+            chosen.push(picked);
+            // Remove the picked item to avoid duplicates
+            pool = pool.filter(e => e.text !== picked.text);
+        } else {
+            break;
+        }
+    }
+    return chosen;
+}
+
+// Decide how many extras to add (0–3), each step probabilistic with luck & prestige boost
+function chooseExtras(allExtras){
+    const chosen = [];
+    let pool = [...allExtras];
+    const maxExtras = 10; // Increased the maximum possible extras to 10, as requested.
+
+    // Base probabilities for getting 1st, 2nd, 3rd, etc., extra.
+    const baseProbabilities = [0.60, 0.40, 0.25, 0.15, 0.10, 0.08, 0.06, 0.04, 0.02, 0.01];
+    const luckFactor = 0.03 * upgrades.luck.level + 0.015 * prestige.level + 0.05 * prestigeUpgrades.rareFinder.level;
+
+    for (let i = 0; i < maxExtras; i++) {
+        // Ensure we have a probability defined for this iteration
+        if (i >= baseProbabilities.length) break;
+        const probability = Math.min(0.95, baseProbabilities[i] + luckFactor);
+
+        if (pool.length > 0 && Math.random() < probability) {
+            const picked = weightedChoice(pool);
+            chosen.push(picked);
+            // Remove the picked item to avoid duplicates
+            pool = pool.filter(e => e.text !== picked.text);
+        } else {
+            // If a roll for an extra fails, stop trying to add more.
+            break;
+        }
+    }
+    return chosen;
+}
+
+// =========================
+// Economy, inventory, UI updates
+// =========================
+
+function coinBonusMultiplier(){
+  return (upgrades.coins.level + 1) * (1 + 0.15 * prestige.level + 0.05 * prestigeUpgrades.coinMultiplier.level);
+}
+
+function getCoinValue(rarity){
+  switch(rarity){
+    case "Common": return 2;
+    case "Rare": return 10;
+    case "Epic": return 30;
+    case "Mythic": return 150;
+    case "Cursed": return 750;
+    case "Ultra": return 1500;
+    case "Divine": return 5000;
+    case "Cosmic": return 15000;
+    case "Singularity": return 50000;
+    case "Impossible": return 150000;
+    case "Transcendent": return 500000;
+    case "Unreal": return 2000000;
+    case "Finality": return 10000000;
+    case "[NULL]": return 50000000;
+    default: return 0;
+  }
+}
+function addCoins(rarity, isTwiceBaked = false){
+  let earned = 0;
+  switch(rarity){
+    case "Common": earned = 1; break;
+    case "Rare": earned = 5; break;
+    case "Epic": earned = 20; break;
+    case "Mythic": earned = 100; break;
+    case "Cursed": earned = 500; break;
+    case "Ultra": earned = 1000; break;
+    case "Divine": earned = 4000; break;
+    case "Cosmic": earned = 12000; break;
+    case "Singularity": earned = 40000; break;
+    case "Impossible": earned = 120000; break;
+    case "Transcendent": earned = 400000; break;
+    case "Unreal": earned = 1500000; break;
+    case "Finality": earned = 8000000; break;
+    case "[NULL]": earned = 40000000; break;
+  }
+  if (isTwiceBaked) {
+    earned *= 2;
+  }
+  earned = Math.floor(earned * coinBonusMultiplier());
+  coins += earned;
+  lifetimeCoins += earned;
+  updateCoinsUI();
+  
+  // Update challenge progress for coins
+  updateChallengeProgress("coins", earned);
+}
+
+function updateCoinsUI(){
+  document.getElementById("coins").textContent = `Coins: ${formatNumber(coins)}`;
+}
+
+function processSingleCakeRoll(displayArea) {
+  const cake = CakeGenerator.generate({
+    upgrades,
+    prestige,
+    reawakening,
+    cosmicPerks,
+    prestigeUpgrades
+  });
+
+  // Create and append the new cake display element
+  const cakeElement = document.createElement('div');
+  cakeElement.className = `cake-display-item ${cake.class}`;
+  cakeElement.textContent = `${cake.name} (${cake.rarity})`;
+  displayArea.appendChild(cakeElement);
+
+  // New visual effect logic for Twice-Baked cakes
+  if (cake.isTwiceBaked) {
+    if (settings.twiceBakedEffect) {
+      // Add a global flash effect
+      document.body.classList.add('twice-baked-effect');
+      setTimeout(() => document.body.classList.remove('twice-baked-effect'), 500);
+
+      // Add a shake effect to the specific cake element
+      cakeElement.classList.add('twice-baked-shake');
+      setTimeout(() => cakeElement.classList.remove('twice-baked-shake'), 500);
+    }
+    // Show a more exciting toast regardless of visual effect setting
+    showToast("🔥 Twice-Baked! Triple coins & boosted rarity! 🔥", 'success');
+  }
+
+  playSound("collect-sound");
+
+  if (!collected.find(c => c.name === cake.name)) {
+    collected.push(cake);
+    addCoins(cake.rarity, cake.isTwiceBaked);
+    checkAllAchievements();
+    updateLeaderboard();
+
+    updateChallengeProgress("collect");
+    if (rankIndex(cake.rarity) >= rankIndex("Rare")) {
+      updateChallengeProgress("rare");
+    }
+    updateChallengeProgress("collect_rarity", rankIndex(cake.rarity));
+    updateChallengeProgress("addons", cake.addonCount);
+  } else {
+    addCoins(cake.rarity, cake.isTwiceBaked);
+    updateLeaderboard();
+    updateChallengeProgress("coins", getCoinValue(cake.rarity) * coinBonusMultiplier());
+  }
+}
+
+function findCake() {
+  const displayArea = document.getElementById("cake-display-area");
+  displayArea.innerHTML = ""; // Clear previous cakes
+
+  const rolls = 1 + (upgrades.cakesPerRoll?.level || 0) + (prestigeUpgrades.cakesPerRoll?.level || 0);
+  for (let i = 0; i < rolls; i++) {
+    processSingleCakeRoll(displayArea);
+  }
+
+  // Update expensive UI elements once after all rolls are processed.
+  updateInventory();
+  updatePrestigeUI();
+  renderShop();
+  saveGame();
+}
+
+function updateInventory(){
+  const cakeListDiv = document.getElementById("cake-list");
+  cakeListDiv.innerHTML = "";
+  collected.forEach(c => {
+    const div = document.createElement("div");
+    div.textContent = `${c.name} — ${c.rarity}`;
+    div.classList.add("cake-item", c.class);
+    cakeListDiv.appendChild(div);
+  });
+  document.getElementById("stats").textContent = `Collected: ${collected.length} | Top Rarity: ${getTopRarity()}`;
+  renderAchievementsList();
+}
+
+function getTopRarity(){
+  let highestIndex = 0;
+  collected.forEach(c => {
+    const idx = rankIndex(c.rarity);
+    if (idx > highestIndex) highestIndex = idx;
+  });
+  return tiers[highestIndex] || "None";
+}
+
+function sortInventory(){
+  collected.sort((a,b) => rankIndex(b.rarity) - rankIndex(a.rarity));
+  updateInventory();
+}
+
+// =========================
+// Achievements
+// =========================
+
+function checkAllAchievements(){
+  let unlockedCount = 0;
+  for (const a of achievements){
+    if (!a.unlocked && a.check()){
+      a.unlocked = true;
+      unlockedCount++;
+      showToast(`Achievement unlocked: ${a.name}`, 'info');
+    }
+  }
+  if (unlockedCount > 0) {
+    renderAchievementsList();
+  }
+}
+
+function renderAchievementsList(){
+  const el = document.getElementById('achievements-list');
+  const unlocked = achievements.filter(a => a.unlocked);
+  if (unlocked.length === 0) {
+    el.textContent = "No achievements yet.";
+    return;
+  }
+  el.innerHTML = "";
+  unlocked.forEach(a => {
+    const div = document.createElement('div');
+    div.innerHTML = `<span class="badge">✓</span> <strong>${a.name}:</strong> ${a.desc}`;
+    el.appendChild(div);
+  });
+}
+
+// =========================
+// Game State Reset Logic
+// =========================
+
+function resetGameState(resetType) {
+  // Level 1: Prestige reset
+  collected = [];
+  upgrades = getDefaultUpgrades();
+  bakery.upgrades = getDefaultBakeryUpgrades();
+  currentSpeed = baseSpeed;
+  if (autoRoll) {
+    clearInterval(rollInterval);
+    autoRoll = false;
+  }
+  // Coin reset is specific to the type
+  if (resetType === 'prestige') {
+    // Respect the Cosmic Start perk
+    coins = cosmicPerks.cosmicStart.level * 10000;
+  } else {
+    coins = 0;
+  }
+  calculateCPS();
+
+  // Level 2: Reawaken reset (includes prestige items)
+  if (resetType === 'reawaken' || resetType === 'ascension' || resetType === 'hard') {
+    lifetimeCoins = 0;
+    prestige = { level: 0, shards: 0 };
+    prestigeUpgrades = getDefaultPrestigeUpgrades();
+    achievements.forEach(a => a.unlocked = false);
+    dailyChallenges = [];
+    lastChallengeDate = "";
+    challengeRewards = { coins: 0, shards: 0 };
+  }
+
+  // Level 3: Ascension reset (includes reawaken items)
+  if (resetType === 'ascension' || resetType === 'hard') {
+    reawakening = { level: 0, essence: 0 };
+    cosmicPerks = getDefaultCosmicPerks();
+  }
+
+  // Level 4: Hard reset (includes ascension items)
+  if (resetType === 'hard') {
+    ascension = { level: 0, stardust: 0 };
+    galacticBlessings = getDefaultGalacticBlessings();
+  }
+}
+
+
+// =========================
+// Prestige
+// =========================
+
+function canPrestige(){
+  // Base requirement is 50 cakes, increased by 20% per prestige level
+  const baseRequirement = 50;
+  const requirement = Math.floor(baseRequirement * Math.pow(1.20, prestige.level));
+  return collected.length >= requirement;
+}
+
+function updatePrestigeUI(){
+  // Base requirement is 50 cakes, increased by 20% per prestige level
+  const baseRequirement = 50;
+  const requirement = Math.floor(baseRequirement * Math.pow(1.20, prestige.level));
+  document.getElementById('prestige-info').textContent = `Prestige Level: ${prestige.level} | Frosting Shards: ${formatNumber(prestige.shards)} | Cakes: ${collected.length}/${formatNumber(requirement)}`;
+  document.getElementById('prestigeBtn').disabled = !canPrestige();
+  document.getElementById('prestigeBtn').textContent = `Prestige (requires ${formatNumber(requirement)} unique cakes)`;
+
+  if (settings.autoPrestigeActive && galacticBlessings.autoPrestige?.level > 0 && canPrestige()) {
+    doPrestige(true);
+    return; // Stop further UI updates as a reset is happening
+  }
+
+  renderPrestigeUpgrades();
+  renderReawakeningUI(); // Re-render reawaken button in case prestige level hits 10
+  renderAscensionUI();
+}
+
+function renderPrestigeUpgrades() {
+  const upgradesDiv = document.getElementById('prestige-upgrades');
+  upgradesDiv.innerHTML = "";
+  
+  for (const [key, upgrade] of Object.entries(prestigeUpgrades)) {
+    const div = document.createElement('div');
+    div.className = 'prestige-upgrade';
+    div.innerHTML = `
+      <div class="prestige-upgrade-info">
+        <div class="prestige-upgrade-name">${upgrade.name} (Level ${upgrade.level})</div>
+        <div class="prestige-upgrade-desc">${upgrade.desc}</div>
+      </div>
+      <div class="prestige-upgrade-cost">${formatNumber(upgrade.cost)} shards</div>
+      <button class="prestige-upgrade-button" onclick="buyPrestigeUpgrade('${key}')" ${prestige.shards < upgrade.cost ? 'disabled' : ''}>Buy</button>
+    `;
+    upgradesDiv.appendChild(div);
+  }
+}
+
+function buyPrestigeUpgrade(type) {
+  const upgrade = prestigeUpgrades[type];
+  if (!upgrade || prestige.shards < upgrade.cost) return;
+  
+  // Deduct cost and increase level
+  prestige.shards -= upgrade.cost;
+  playSound('upgrade-sound');
+  upgrade.level++;
+  
+  // Increase cost for next level (more gradual increase)
+  upgrade.cost = Math.floor(upgrade.cost * 1.5);
+  
+  // Apply upgrade effect
+  switch(type) {
+    case "autoSpeed":
+      // Already applied through the upgrade.level value in currentSpeed calculation
+      break;
+    case "coinMultiplier":
+      // Already applied through the upgrade.level value in coinBonusMultiplier calculation
+      break;
+    case "luckBoost":
+      // Already applied through the upgrade.level value in effectiveWeight calculation
+      break;
+    case "rareFinder":
+      // Already applied through the upgrade.level value in bumpToTier calculation
+      break;
+  }
+  
+  // Update UI
+  updatePrestigeUI();
+  saveGame();
+  showToast(`Purchased ${upgrade.name} level ${upgrade.level}!`, 'success');
+}
+
+function doPrestige(isAuto = false){
+  if (!canPrestige()) return;
+  if (!isAuto && settings.prestigeConfirm && !confirm("Prestige will reset most progress for permanent bonuses. Proceed?")) return;
+
+  if (settings.prestigeFlash) {
+    document.body.classList.add('prestige-flash');
+    setTimeout(() => document.body.classList.remove('prestige-flash'), 600);
+  }
+
+  const shardBonus = 1 + (cosmicPerks.shardCatalyst.level * 0.1);
+  // Award shards based on collection breadth (rounded) and prestige level
+  const baseShards = Math.max(1, Math.floor(Math.sqrt(collected.length) * (1.5 + prestige.level * 0.1)));
+  const shardsGained = Math.floor(baseShards * shardBonus);
+  prestige.level += 1;
+  prestige.shards += shardsGained;
+
+  // Update challenge progress
+  updateChallengeProgress("prestige");
+
+  // Reset dynamic progress
+  resetGameState('prestige');
+
+  // Reset UI
+  document.getElementById("cake-display-area").innerHTML = `<div class="cake-display-item">Click below to find a cake!</div>`;
+  updateInventory();
+  updateCoinsUI();
+  document.getElementById("speedDisplay").textContent = "Auto-Roll Speed: N/A";
+  renderShop();
+  updatePrestigeUI();
+  renderAchievementsList(); // keep achievements (bragging rights)
+
+  showToast(`Prestiged! +${formatNumber(shardsGained)} Frosting Shards. Permanent bonuses boosted.`, 'success');
+  updateLeaderboard(); // Update leaderboard after prestiging
+  saveGame();
+}
+
+// =========================
+// Reawakening
+// =========================
+
+function renderReawakeningUI() {
+  const canReawaken = prestige.level >= 10;
+  document.getElementById('reawakening-info').textContent = `Reawakening Level: ${reawakening.level} | Essence of Cake: ${formatNumber(reawakening.essence)}`;
+  const reawakenBtn = document.getElementById('reawakenBtn');
+  reawakenBtn.disabled = !canReawaken;
+  reawakenBtn.textContent = `Reawaken (requires Prestige Level 10)`;
+
+
+  const perksDiv = document.getElementById('cosmic-perks');
+  perksDiv.innerHTML = "";
+  for (const [key, perk] of Object.entries(cosmicPerks)) {
+    const div = document.createElement('div');
+    div.className = 'prestige-upgrade'; // Re-use styling
+    div.innerHTML = `
+      <div class="prestige-upgrade-info">
+        <div class="prestige-upgrade-name">${perk.name} (Level ${perk.level})</div>
+        <div class="prestige-upgrade-desc">${perk.desc}</div>
+      </div>
+      <div class="prestige-upgrade-cost">${formatNumber(perk.cost)} essence</div>
+      <button class="prestige-upgrade-button" onclick="buyCosmicPerk('${key}')" ${reawakening.essence < perk.cost ? 'disabled' : ''}>Buy</button>
+    `;
+    perksDiv.appendChild(div);
+  }
+}
+
+function buyCosmicPerk(key) {
+  const perk = cosmicPerks[key];
+  const discount = 1 - Math.min(0.5, galacticBlessings.cosmicPerkDiscount.level * 0.1);
+  const actualCost = Math.floor(perk.cost * discount);
+
+  if (!perk || reawakening.essence < actualCost) return;
+
+  reawakening.essence -= actualCost;
+  perk.level++;
+  playSound('upgrade-sound');
+  perk.cost = Math.floor(perk.cost * 2.5); // Exponential cost
+
+  renderReawakeningUI();
+  saveGame();
+  showToast(`Purchased Cosmic Perk: ${perk.name} Level ${perk.level}!`, 'success');
+}
+
+async function doReawaken() {
+  if (prestige.level < 10) return; // Prevent reawakening if prestige level is less than 10
+  if (settings.reawakenConfirm && !confirm("REAWAKENING is the ultimate reset. It will reset Prestige, Shards, Achievements, and all other progress for permanent Cosmic Perks. This is irreversible. Proceed?")) return;
+
+  if (settings.reawakenFade) {
+    document.body.classList.add('reawaken-effect');
+    await sleep(800); // Wait for fade to black
+  } else {
+    await sleep(50); // Small delay to ensure reset happens visually
+  }
+
+  const baseEssence = Math.max(1, Math.floor(prestige.level / 5));
+  const bonusEssence = galacticBlessings.essenceAmplifier.level;
+  const essenceGained = baseEssence + bonusEssence;
+  reawakening.level++;
+  reawakening.essence += essenceGained;
+
+  // Full reset, deeper than prestige
+  resetGameState('reawaken');
+
+  // Apply headstart AFTER reset
+  prestige.level = galacticBlessings.prestigeHeadstart.level;
+
+  // Reset UI and state
+  init(true);
+  showToast(`Reawakened! Gained ${formatNumber(essenceGained)} Essence of Cake. The cosmos awaits.`, 'success');
+  checkAllAchievements();
+  saveGame();
+
+  if (settings.reawakenFade) {
+    // Clean up class after animation is fully done
+    setTimeout(() => document.body.classList.remove('reawaken-effect'), 1200); // 2000ms total - 800ms passed
+  }
+}
+
+// =========================
+// Ascension
+// =========================
+
+function renderAscensionUI() {
+  const panel = document.getElementById('ascension-panel');
+  if (reawakening.level > 0 || ascension.level > 0) {
+    panel.style.display = 'block';
+  } else {
+    panel.style.display = 'none';
+    return;
+  }
+
+  const canAscend = reawakening.level >= 5;
+  document.getElementById('ascension-info').textContent = `Ascension Level: ${ascension.level} | Stardust: ${formatNumber(ascension.stardust)}`;
+  const ascendBtn = document.getElementById('ascendBtn');
+  ascendBtn.disabled = !canAscend;
+  ascendBtn.textContent = `Ascend (requires Reawakening Level 5)`;
+
+  const blessingsDiv = document.getElementById('galactic-blessings');
+  blessingsDiv.innerHTML = "";
+  for (const [key, blessing] of Object.entries(galacticBlessings)) {
+    const isMaxed = blessing.maxLevel && blessing.level >= blessing.maxLevel;
+    const div = document.createElement('div');
+    div.className = 'prestige-upgrade'; // Re-use styling
+    div.innerHTML = `
+      <div class="prestige-upgrade-info">
+        <div class="prestige-upgrade-name">${blessing.name} ${blessing.maxLevel ? `(${blessing.level}/${blessing.maxLevel})` : `(Level ${blessing.level})`}</div>
+        <div class="prestige-upgrade-desc">${blessing.desc}</div>
+      </div>
+      <div class="prestige-upgrade-cost">${isMaxed ? 'MAXED' : `${formatNumber(blessing.cost)} stardust`}</div>
+      <button class="prestige-upgrade-button" onclick="buyGalacticBlessing('${key}')" ${ascension.stardust < blessing.cost || isMaxed ? 'disabled' : ''}>Buy</button>
+    `;
+    blessingsDiv.appendChild(div);
+  }
+
+  // Show/hide automation settings based on blessings
+  document.getElementById('auto-prestige-setting').style.display = galacticBlessings.autoPrestige?.level > 0 ? 'flex' : 'none';
+  document.getElementById('auto-buyer-setting').style.display = galacticBlessings.autoBuyer?.level > 0 ? 'flex' : 'none';
+}
+
+function buyGalacticBlessing(key) {
+  const blessing = galacticBlessings[key];
+  if (!blessing || ascension.stardust < blessing.cost) return;
+
+  if (blessing.maxLevel && blessing.level >= blessing.maxLevel) {
+    showToast("This blessing is already at its maximum level!", 'info');
+    return;
+  }
+
+  ascension.stardust -= blessing.cost;
+  blessing.level++;
+  playSound('upgrade-sound');
+
+  if (!blessing.maxLevel || blessing.level < blessing.maxLevel) {
+    blessing.cost = Math.floor(blessing.cost * 3); // Steep cost increase
+  }
+
+  renderAscensionUI();
+  saveGame();
+  showToast(`Purchased Galactic Blessing: ${blessing.name} Level ${blessing.level}!`, 'success');
+}
+
+async function doAscend() {
+  if (reawakening.level < 5) return;
+  if (!confirm("ASCENSION is the final frontier. It will reset EVERYTHING except for Galactic Blessings. This is a monumental step. Are you absolutely certain?")) return;
+
+  // Could add a special visual effect here later
+
+  const stardustGained = Math.max(1, Math.floor(reawakening.level / 3));
+  ascension.level++;
+  ascension.stardust += stardustGained;
+
+  // Full reset, deeper than reawaken
+  resetGameState('ascension');
+
+  // Apply headstart AFTER reset
+  prestige.level = galacticBlessings.prestigeHeadstart.level;
+
+  // Reset UI and state
+  init(true);
+  showToast(`Ascended! Gained ${formatNumber(stardustGained)} Stardust. The universe feels different.`, 'success');
+  checkAllAchievements();
+  saveGame();
+}
+
+// =========================
+// Controls
+// =========================
+
+let autoBuyerInterval;
+
+function startAutoBuyer() {
+  stopAutoBuyer(); // Prevent multiple intervals
+  autoBuyerInterval = setInterval(() => {
+    // Don't run if a modal is open to prevent buying things in the background
+    if (document.querySelector('.modal-backdrop[style*="display: flex"]')) return;
+
+    for (const key in upgrades) {
+      const upgrade = upgrades[key];
+      // Case 1: The one-time purchase 'autoRoll'
+      if (key === 'autoRoll') {
+        if (!upgrade.unlocked && coins >= upgrade.cost) {
+          buyUpgrade(key);
+        }
+      }
+      // Case 2: Leveled upgrades
+      else if (upgrade.level !== undefined && upgrade.maxLevel !== undefined) {
+        if (upgrade.level < upgrade.maxLevel) {
+          const cost = getUpgradeCost(key);
+          if (coins >= cost) {
+            buyUpgrade(key);
+          }
+        }
+      }
+    }
+  }, 2000); // Check every 2 seconds
+}
+
+function stopAutoBuyer() {
+  clearInterval(autoBuyerInterval);
+}
+// Manual click throttle
+let lastManualClick = 0;
+let lastAnyClick = 0; // For achievement tracking
+const manualCooldown = 50; // ms between manual clicks
+let rapidClickCounter = 0;
+
+function manualFindCake(){
+  const now = Date.now();
+
+   // --- Achievement Logic ---
+  // This logic runs on every single click to check for a rapid sequence.
+  // It checks against the time of the *very last* click, not just the last successful one.
+  if (now - lastAnyClick < 100) { // A forgiving 100ms window to chain clicks
+    rapidClickCounter++;
+  } else {
+    rapidClickCounter = 0; // Reset if the chain is broken (click was too slow)
+  }
+  lastAnyClick = now; // Always update the time of the last click for the next check.
+
+  if (rapidClickCounter > 20) {
+    const ach = achievements.find(a => a.id === 'auto_clicker_user');
+    if (ach && !ach.unlocked) {
+      ach.unlocked = true;
+      showToast(`Achievement unlocked: ${ach.name}`, 'info');
+      renderAchievementsList();
+      saveGame();
+    }
+  }
+
+  // --- Throttling Logic ---
+  // This part prevents `findCake()` from being called too often. It is now separate
+  // from the achievement logic and correctly uses `lastManualClick`.
+  if (now - lastManualClick < manualCooldown) {
+    
+    return; // ignore rapid-fire clicks
+  }
+  lastManualClick = now;
+  
+
+  // Try to start music on first user interaction if it's enabled but not playing
+  const music = document.getElementById('background-music');
+  if (settings.bgMusic && music.paused) {
+    music.volume = settings.bgMusicVolume;
+    music.play().catch(e => console.log("Music playback failed. Awaiting user interaction.", e));
+  }
+  findCake();
+}
+
+function toggleAuto(){
+  if(!upgrades.autoRoll.unlocked){
+    showToast("You must buy Auto-Roll in the shop first!", 'error');
+    return;
+  }
+  autoRoll = !autoRoll;
+  if(autoRoll){
+    rollInterval = setInterval(findCake, currentSpeed);
+    document.getElementById("speedDisplay").textContent = `Auto-Roll Speed: ${currentSpeed} ms`;
+    document.getElementById('auto-roll-toggle').textContent = 'Stop Auto Reroll';
+  } else {
+    clearInterval(rollInterval);
+    document.getElementById("speedDisplay").textContent = `Auto-Roll Speed: N/A`;
+    document.getElementById('auto-roll-toggle').textContent = 'Toggle Auto Reroll';
+  }
+}
+
+function resetGame(){
+  if (confirm("Are you sure you want to restart EVERYTHING? This will erase all progress, prestige, coins, and achievements.")) {
+    // Full hard reset
+    resetGameState('hard');
+
+    // Reset UI
+    document.getElementById("cake-display-area").innerHTML = `<div class="cake-display-item">Click below to find a cake!</div>`;
+    updateInventory();
+    updateCoinsUI();
+    document.getElementById("speedDisplay").textContent = "Auto-Roll Speed: N/A";
+    renderShop();
+    updatePrestigeUI();
+    renderReawakeningUI();
+    renderAchievementsList();
+
+    // Clear save data entirely
+    localStorage.removeItem('cursedCakeSave');
+
+    showToast("Game fully reset. Fresh start!", 'success');
+  }
+}
+
+async function exportSave() {
+  const saveString = localStorage.getItem('cursedCakeSave');
+  const exportArea = document.getElementById('export-import-area');
+  if (saveString) {
+    try {
+      // Robustly encode the string to Base64 to handle Unicode characters
+      const encoder = new TextEncoder();
+      const data = encoder.encode(saveString);
+      let binary = '';
+      for (let i = 0; i < data.length; i++) {
+        binary += String.fromCharCode(data[i]);
+      }
+      const encodedString = btoa(binary);
+      exportArea.value = encodedString;
+
+      // Use modern clipboard API with a fallback
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(encodedString);
+        showToast("Save data copied to clipboard.", "info");
+      } else {
+        exportArea.select();
+        document.execCommand('copy');
+        showToast("Save data copied to clipboard (fallback).", "info");
+      }
+    } catch (err) {
+      showToast("Failed to export save data.", "error");
+      console.error("Export error:", err);
+    }
+  } else {
+    showToast("No save data found to export.", "error");
+  }
+}
+
+function importSave() {
+  const exportArea = document.getElementById('export-import-area');
+  const saveString = exportArea.value.trim();
+  if (!saveString) return showToast("Paste your save data into the box first.", "error");
+
+  if (confirm("Importing a save will overwrite your current progress. Are you sure?")) {
+    try {
+      // Decode the Base64 string back to a Uint8Array
+      const binary_string = atob(saveString);
+      const bytes = new Uint8Array(binary_string.length);
+      for (let i = 0; i < binary_string.length; i++) {
+        bytes[i] = binary_string.charCodeAt(i);
+      }
+      // Decode the Uint8Array back to a string
+      const decoder = new TextDecoder();
+      const decodedString = decoder.decode(bytes);
+
+      JSON.parse(decodedString); // Quick validation
+      localStorage.setItem('cursedCakeSave', decodedString);
+      showToast("Save imported successfully! Reloading game...", "success");
+      setTimeout(() => window.location.reload(), 1500);
+    } catch (e) {
+      showToast("Invalid save data. Could not import.", "error");
+      console.error("Import error:", e);
+    }
+  }
+}
+
+// =========================
+// Cakepedia modal
+// =========================
+
+function toggleModal(modalId, show) {
+  const backdrop = document.getElementById(`${modalId}-backdrop`);
+  if (!backdrop) return;
+
+  backdrop.style.display = show ? 'flex' : 'none';
+
+  if (show) {
+    // When opening a modal, dynamically call its render function if it exists
+    // e.g., for 'cakepedia', it calls `renderCakepedia()`
+    const renderFunctionName = `render${modalId.charAt(0).toUpperCase() + modalId.slice(1)}`;
+    if (typeof window[renderFunctionName] === 'function') {
+      window[renderFunctionName]();
+    }
+  }
+}
+
+function renderCakepedia(){
+  const counts = { Common:0, Rare:0, Epic:0, Mythic:0, Cursed:0, Ultra:0, Divine:0, Cosmic:0, Singularity:0, Impossible:0, "Transcendent":0, "Unreal":0, "Finality":0, "[NULL]":0 };
+  collected.forEach(c => counts[c.rarity]++);
+  const total = collected.length;
+  
+  const statsEl = document.getElementById('cakepedia-stats');
+  statsEl.innerHTML = `
+    <div class="row" style="justify-content: space-around;">
+      <div><strong>Total Discovered:</strong> ${formatNumber(total)}</div>
+      <div><span class="badge rarity-common">Common</span> ${formatNumber(counts.Common)}</div>
+      <div><span class="badge rarity-rare">Rare</span> ${formatNumber(counts.Rare)}</div>
+      <div><span class="badge rarity-epic">Epic</span> ${formatNumber(counts.Epic)}</div>
+      <div><span class="badge rarity-mythic">Mythic</span> ${formatNumber(counts.Mythic)}</div>
+      <div><span class="badge rarity-cursed">Cursed</span> ${formatNumber(counts.Cursed)}</div>
+          <div><span class="badge rarity-ultra">Ultra</span> ${formatNumber(counts.Ultra)}</div>
+          <div><span class="badge rarity-divine">Divine</span> ${formatNumber(counts.Divine)}</div>
+          <div><span class="badge rarity-cosmic">Cosmic</span> ${formatNumber(counts.Cosmic)}</div>
+          <div><span class="badge rarity-singularity">Singularity</span> ${formatNumber(counts.Singularity)}</div>
+          <div><span class="badge rarity-impossible">Impossible</span> ${formatNumber(counts.Impossible)}</div>
+          <div><span class="badge rarity-transcendent">Transcendent</span> ${formatNumber(counts.Transcendent)}</div>
+          <div><span class="badge rarity-unreal">Unreal</span> ${formatNumber(counts.Unreal)}</div>
+          <div><span class="badge rarity-finality">Finality</span> ${formatNumber(counts.Finality)}</div>
+          <div><span class="badge rarity-null">[NULL]</span> ${formatNumber(counts['[NULL]'])}</div>
+    </div>
+  `;
+
+  const listEl = document.getElementById('cakepedia-list');
+  listEl.innerHTML = "";
+  // Show up to 200 entries (to avoid huge DOM); sorted by rarity, then name
+  const sorted = [...collected].sort((a,b)=>{
+    const dr = rankIndex(b.rarity) - rankIndex(a.rarity);
+    return dr !== 0 ? dr : a.name.localeCompare(b.name);
+  }).slice(0, 200);
+
+  if (sorted.length === 0) {
+    listEl.textContent = "Discover cakes to populate your Cakepedia.";
+    return;
+  }
+
+  sorted.forEach(c => {
+    const div = document.createElement('div');
+    div.className = `cake-item`;
+    div.innerHTML = `<span class="${c.class}" style="flex-grow: 1; text-align: left;">${c.name} — ${c.rarity}</span>
+      <button class="sell-button" onclick="sellCake('${c.name}', event)">Sell</button>
+    `;
+    listEl.appendChild(div);
+  });
+
+  if (collected.length > 200) {
+    const more = document.createElement('div');
+    more.style.marginTop = '8px';
+    more.innerHTML = `<em>…and ${collected.length - 200} more. Use inventory view to scroll all.</em>`;
+    listEl.appendChild(more);
+  }
+
+  // Populate the cake analysis section
+  const analysisEl = document.getElementById('cakepedia-analysis');
+  if (analysisEl) {
+    const flavorCount = CakeGenerator._flavors.length;
+    const styleCount = CakeGenerator._styles.length;
+    const adjectiveCount = CakeGenerator._adjectives.length + CakeGenerator._additionalAdjectives.length;
+    const extraCount = CakeGenerator._extras.length + CakeGenerator._additionalExtras.length;
+    const cosmicAdjectiveCount = CakeGenerator._cosmicAdjectives.length;
+    const cosmicExtraCount = CakeGenerator._cosmicExtras.length;
+
+    document.getElementById('flavor-count').textContent = flavorCount;
+    document.getElementById('style-count').textContent = styleCount;
+    document.getElementById('adjective-count').textContent = `${adjectiveCount} (+${cosmicAdjectiveCount} cosmic types available after Reawakening)`;
+    document.getElementById('extra-count').textContent = `${extraCount} (+${cosmicExtraCount} cosmic types available after Reawakening)`;
+
+    // Calculate the total theoretical combinations
+    try {
+      const bigFlavorCount = BigInt(flavorCount);
+      const bigStyleCount = BigInt(styleCount);
+      // The number of combinations for a set of N items is 2^N (each can be included or not)
+      const adjectiveCombinations = 2n ** BigInt(adjectiveCount);
+      const extraCombinations = 2n ** BigInt(extraCount);
+
+      const totalCombinations = bigFlavorCount * bigStyleCount * adjectiveCombinations * extraCombinations;
+
+      let totalString = totalCombinations.toString();
+      let formattedTotal;
+      if (totalString.length > 24) { // Use scientific notation for very large numbers
+        const exponent = totalString.length - 1;
+        const mantissa = totalString.substring(0, 1) + '.' + totalString.substring(1, 5);
+        formattedTotal = `${mantissa} &times; 10<sup>${exponent}</sup>`;
+      } else {
+        formattedTotal = totalCombinations.toLocaleString();
+      }
+      document.getElementById('total-cake-combinations').innerHTML = formattedTotal;
+    } catch (e) {
+      document.getElementById('total-cake-combinations').textContent = "A very, very large number.";
+      console.error("Could not calculate total combinations:", e);
+    }
+  }
+}
+
+// =========================
+// Settings functions
+// =========================
+
+function applySettings() {
+  // Read values from controls into settings object
+  settings.theme = document.getElementById('theme-select').value;
+  settings.font = document.getElementById('font-select').value;
+  settings.notation = document.getElementById('notation-select').value;
+  settings.prestigeFlash = document.getElementById('toggle-prestige-flash').checked;
+  settings.reawakenFade = document.getElementById('toggle-reawaken-fade').checked;
+  settings.toastAnim = document.getElementById('toggle-toast-anim').checked;
+  settings.twiceBakedEffect = document.getElementById('toggle-twice-baked-effect').checked;
+  settings.prestigeConfirm = document.getElementById('toggle-prestige-confirm').checked;
+  settings.reawakenConfirm = document.getElementById('toggle-reawaken-confirm').checked;
+  settings.autoPrestigeActive = document.getElementById('toggle-auto-prestige').checked;
+  settings.autoBuyerActive = document.getElementById('toggle-auto-buyer').checked;
+
+  settings.sfx = document.getElementById('toggle-sfx').checked;
+  // Audio settings
+  settings.bgMusic = document.getElementById('toggle-bg-music').checked;
+  settings.bgMusicVolume = document.getElementById('bg-music-volume').value;
+
+  const music = document.getElementById('background-music');
+  music.volume = settings.bgMusicVolume;
+  if (settings.bgMusic && music.paused) {
+    const playPromise = music.play();
+    if (playPromise !== undefined && playPromise !== null) {
+      playPromise.catch(error => {
+        console.log("Background music autoplay was prevented by the browser.");
+      });
+    }
+  } else if (!settings.bgMusic) {
+    music.pause();
+  }
+
+  // Apply theme by changing body class
+  document.body.classList.remove('theme-light', 'theme-dark', 'theme-chocolate');
+  document.body.classList.add(`theme-${settings.theme}`);
+
+  // Apply font using CSS variable
+  document.body.style.setProperty('--font-family', settings.font);
+
+  // Toggle animation classes
+  document.body.classList.toggle('no-toast-anim', !settings.toastAnim);
+
+  // Handle auto-buyer interval
+  if (settings.autoBuyerActive && galacticBlessings.autoBuyer?.level > 0) {
+    startAutoBuyer();
+  } else {
+    stopAutoBuyer();
+  }
+
+  // Refresh UI elements that display numbers
+  updateCoinsUI();
+  renderShop();
+  updatePrestigeUI();
+  renderReawakeningUI();
+  renderAscensionUI();
+  if (document.getElementById('cakepedia-backdrop').style.display === 'flex') {
+    renderCakepedia();
+  }
+  if (document.getElementById('leaderboard-backdrop').style.display === 'flex') {
+    renderLeaderboard();
+  }
+  if (document.getElementById('gallery-backdrop').style.display === 'flex') {
+    renderGallery();
+  }
+  renderBakery();
+
+  saveGame();
+}
+
+function updateSettingsUI() {
+  document.getElementById('theme-select').value = settings.theme;
+  document.getElementById('font-select').value = settings.font;
+  document.getElementById('notation-select').value = settings.notation || 'long';
+  document.getElementById('toggle-prestige-flash').checked = settings.prestigeFlash;
+  document.getElementById('toggle-reawaken-fade').checked = settings.reawakenFade;
+  document.getElementById('toggle-toast-anim').checked = settings.toastAnim;
+  document.getElementById('toggle-twice-baked-effect').checked = settings.twiceBakedEffect;
+  document.getElementById('toggle-prestige-confirm').checked = settings.prestigeConfirm;
+  document.getElementById('toggle-reawaken-confirm').checked = settings.reawakenConfirm;
+  document.getElementById('toggle-auto-prestige').checked = settings.autoPrestigeActive;
+  document.getElementById('toggle-auto-buyer').checked = settings.autoBuyerActive;
+
+  document.getElementById('toggle-sfx').checked = settings.sfx ?? true;
+  // Audio settings
+  document.getElementById('toggle-bg-music').checked = settings.bgMusic;
+  document.getElementById('bg-music-volume').value = settings.bgMusicVolume;
+}
+
+function renderSettings() { updateSettingsUI(); }
+
+// =========================
+// Persistence (autosave)
+// =========================
+
+function saveGame(){
+  const data = {
+    collected,
+    coins,
+    lifetimeCoins,
+    upgrades,
+    currentSpeed,
+    bakery,
+    autoRollEnabled: autoRoll,
+    prestige,
+    prestigeUpgrades,
+    reawakening,
+    cosmicPerks,
+    ascension,
+    galacticBlessings,
+    achievements: achievements.map(a => ({ id: a.id, unlocked: a.unlocked })),
+    dailyChallenges,
+    lastChallengeDate,
+    challengeRewards,
+    settings
+  };
+  localStorage.setItem('cursedCakeSave', JSON.stringify(data));
+}
+
+function loadGame(){
+  const raw = localStorage.getItem('cursedCakeSave');
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+
+    // Helper function to safely merge saved upgrade-like objects into default objects
+    const mergeUpgrades = (defaultData, savedData) => {
+      if (savedData && typeof savedData === 'object') {
+        for (const key in savedData) {
+          if (defaultData.hasOwnProperty(key) && typeof savedData[key] === 'object' && savedData[key] !== null) {
+            Object.assign(defaultData[key], savedData[key]);
+          }
+        }
+      }
+    };
+
+    if (data.collected) collected = data.collected;
+    if (typeof data.coins === 'number') coins = data.coins;
+    if (typeof data.lifetimeCoins === 'number') lifetimeCoins = data.lifetimeCoins;
+    if (typeof data.currentSpeed === 'number') currentSpeed = data.currentSpeed;
+
+    // Safely merge all upgrade-like objects
+    mergeUpgrades(upgrades, data.upgrades);
+    mergeUpgrades(prestigeUpgrades, data.prestigeUpgrades);
+    mergeUpgrades(cosmicPerks, data.cosmicPerks);
+    mergeUpgrades(galacticBlessings, data.galacticBlessings);
+
+    // Safely merge state objects
+    if (data.prestige) Object.assign(prestige, data.prestige);
+    if (data.reawakening) Object.assign(reawakening, data.reawakening);
+    if (data.ascension) Object.assign(ascension, data.ascension);
+    
+    // Special handling for bakery
+    if (data.bakery && typeof data.bakery === 'object' && data.bakery !== null) {
+        if (typeof data.bakery.cps === 'number') bakery.cps = data.bakery.cps;
+        mergeUpgrades(bakery.upgrades, data.bakery.upgrades);
+    }
+
+    if (Array.isArray(data.achievements)) {
+      for (const saved of data.achievements){
+        const found = achievements.find(a => a.id === saved.id);
+        if (found) found.unlocked = !!saved.unlocked;
+      }
+    }
+
+    if (data.autoRollEnabled && upgrades.autoRoll?.unlocked) {
+      autoRoll = true;
+      rollInterval = setInterval(findCake, currentSpeed);
+      document.getElementById('auto-roll-toggle').textContent = 'Stop Auto Reroll';
+      document.getElementById("speedDisplay").textContent = `Auto-Roll Speed: ${currentSpeed} ms`;
+    } else {
+      document.getElementById('auto-roll-toggle').textContent = 'Toggle Auto Reroll';
+    }
+    
+    if (data.dailyChallenges) dailyChallenges = data.dailyChallenges;
+    if (data.lastChallengeDate) lastChallengeDate = data.lastChallengeDate;
+    if (data.challengeRewards) challengeRewards = data.challengeRewards;
+
+    if (data.settings) {
+      Object.assign(settings, data.settings);
+      if (data.settings.sfx === undefined && data.mute !== undefined) settings.sfx = !data.mute;
+      if (!settings.notation) settings.notation = 'long';
+      if (settings.autoPrestigeActive === undefined) settings.autoPrestigeActive = false;
+      if (settings.twiceBakedEffect === undefined) settings.twiceBakedEffect = true;
+      if (settings.autoBuyerActive === undefined) settings.autoBuyerActive = false;
+    }
+ 
+  } catch (e) {
+    console.warn("Failed to load save:", e);
+  }
+}
+
+// =========================
+// Leaderboard functions
+// =========================
+
+let currentPlayerName = "";
+
+function updatePlayerName() {
+  const nameInput = document.getElementById("playerName");
+  currentPlayerName = nameInput.value.trim() || "Anonymous";
+  
+  // Save player name to localStorage
+  localStorage.setItem('cakeGamePlayerName', currentPlayerName);
+}
+
+function loadPlayerName() {
+  const savedName = localStorage.getItem('cakeGamePlayerName');
+  if (savedName) {
+    currentPlayerName = savedName;
+    document.getElementById("playerName").value = savedName;
+  } else {
+    currentPlayerName = "Anonymous";
+  }
+}
+
+function updateLeaderboard() {
+  // Get existing leaderboard data
+  let leaderboard = JSON.parse(localStorage.getItem('cakeGameLeaderboard')) || [];
+  
+  // If we have a player name and some lifetime coins, add to leaderboard
+  if (currentPlayerName && lifetimeCoins > 0) {
+    // Check if player already exists in leaderboard
+    const existingPlayerIndex = leaderboard.findIndex(entry => entry.name === currentPlayerName);
+    
+    if (existingPlayerIndex !== -1) {
+      // Update existing player's score if it's higher
+      if (lifetimeCoins > leaderboard[existingPlayerIndex].score) {
+        leaderboard[existingPlayerIndex].score = lifetimeCoins;
+        leaderboard[existingPlayerIndex].date = new Date().toISOString();
+      }
+    } else {
+      // Add new player to leaderboard
+      leaderboard.push({
+        name: currentPlayerName,
+        score: lifetimeCoins,
+        date: new Date().toISOString()
+      });
+    }
+    
+    // Sort leaderboard by score (descending)
+    leaderboard.sort((a, b) => b.score - a.score);
+    
+    // Keep only top 100 entries
+    leaderboard = leaderboard.slice(0, 100);
+    
+    // Save updated leaderboard
+    localStorage.setItem('cakeGameLeaderboard', JSON.stringify(leaderboard));
+  }
+  
+  return leaderboard;
+}
+
+function renderLeaderboard() {
+  const leaderboard = updateLeaderboard();
+  const listEl = document.getElementById('leaderboard-list');
+  if (leaderboard.length === 0) {
+    listEl.innerHTML = "<p>No leaderboard data yet. Play the game to get started!</p>";
+    return;
+  }
+  
+  listEl.innerHTML = "";
+  
+  leaderboard.forEach((entry, index) => {
+    const div = document.createElement('div');
+    div.className = 'leaderboard-entry';
+    div.innerHTML = `
+      <span class="leaderboard-rank">#${index + 1}</span>
+      <span class="leaderboard-name">${entry.name}</span>
+      <span class="leaderboard-score">${formatNumber(entry.score)} coins</span>
+    `;
+    listEl.appendChild(div);
+  });
+}
+
+// =========================
+// Fusion functions
+// =========================
+
+let selectedCakes = [];
+
+function renderFusionGrid() {
+  const gridEl = document.getElementById('fusion-grid');
+  gridEl.innerHTML = "";
+  // Reset selection when re-rendering
+  selectedCakes = [];
+  document.getElementById('fuse-button').disabled = true;
+  
+  if (collected.length === 0) {
+    gridEl.innerHTML = "<p>You don't have any cakes to fuse yet. Go collect some!</p>";
+    return;
+  }
+  
+  // Show all collected cakes in the grid
+  collected.forEach((cake, index) => {
+    const div = document.createElement('div');
+    div.className = `fusion-cake ${cake.class}`;
+    div.textContent = cake.name;
+    div.onclick = (event) => toggleCakeSelection(event, index, div);
+    gridEl.appendChild(div);
+  });
+}
+
+function renderFusion() {
+  renderFusionGrid();
+  updateFusionResult();
+}
+
+function toggleCakeSelection(event, index, element) {
+  // Stop the click from bubbling up to the modal backdrop, which would close it.
+  event.stopPropagation();
+  const selectedIndex = selectedCakes.indexOf(index);
+  
+  if (selectedIndex === -1) {
+    // Add to selection if not already selected and we have less than 2 selected
+    if (selectedCakes.length < 2) {
+      selectedCakes.push(index);
+      element.classList.add('selected');
+    }
+  } else {
+    // Remove from selection
+    selectedCakes.splice(selectedIndex, 1);
+    element.classList.remove('selected');
+  }
+  
+  // Update fusion result preview
+  updateFusionResult();
+}
+
+function updateFusionResult() {
+  const resultEl = document.getElementById('fusion-result');
+  
+  const fuseButton = document.getElementById('fuse-button');
+  if (selectedCakes.length !== 2) {
+    resultEl.textContent = "Select exactly two cakes to see the fusion result";
+    fuseButton.disabled = true;
+    return;
+  }
+  
+  // Get the two selected cakes
+  const cake1 = collected[selectedCakes[0]];
+  const cake2 = collected[selectedCakes[1]];
+  const fusionCost = (getCoinValue(cake1.rarity) + getCoinValue(cake2.rarity)) * 5;
+
+  // Update fuse button state
+  fuseButton.disabled = coins < fusionCost;
+  
+  // Create a preview of the fused cake
+  const fusedCake = fuseCakes(cake1, cake2);
+  
+  resultEl.innerHTML = `
+    <div class="${fusedCake.class}">
+      <strong>Preview:</strong> ${fusedCake.name} (${fusedCake.rarity})
+    </div>
+    <div style="font-size: 14px; margin-top: 8px;">
+      Fusing: ${cake1.name} + ${cake2.name}
+    </div>
+    <div style="font-size: 14px; margin-top: 5px; font-weight: bold;">Cost: ${formatNumber(fusionCost)} Coins</div>
+  `;
+}
+
+function fuseCakes(cake1, cake2) {
+  // Create a new cake by combining elements from both cakes
+  // For simplicity, we'll take the higher rarity components and combine names
+  
+  // Determine the rarity of the fused cake (average + 2 tier boost)
+  const rarity1Index = tiers.indexOf(cake1.rarity);
+  const rarity2Index = tiers.indexOf(cake2.rarity);
+  const avgRarityIndex = Math.min(tiers.length - 1, Math.max(0, Math.floor((rarity1Index + rarity2Index) / 2) + 1));
+  const fusedRarity = tiers[avgRarityIndex];
+  
+  // Combine names (take first half from cake1 and second half from cake2)
+  let name1Parts = cake1.name.split(" ");
+  let name2Parts = cake2.name.split(" ");
+  let midpoint1 = Math.ceil(name1Parts.length / 2);
+  let midpoint2 = Math.floor(name2Parts.length / 2);
+  let fusedName = name1Parts.slice(0, midpoint1).join(" ") + " " + name2Parts.slice(midpoint2).join(" ");
+  
+  // If the generated name is too similar to existing cakes, modify it
+  if (fusedName === cake1.name || fusedName === cake2.name || collected.some(c => c.name === fusedName)) {
+    // Try a different combination
+    // Make sure we don't access undefined array elements
+    const secondToLastPart = name2Parts.length >= 2 ? name2Parts[name2Parts.length - 2] : name2Parts[name2Parts.length - 1];
+    fusedName = "Fused " + name1Parts[0] + " " + secondToLastPart + " Cake";
+    // Ensure uniqueness
+    let counter = 1;
+    let uniqueName = fusedName;
+    while (collected.some(c => c.name === uniqueName)) {
+      uniqueName = fusedName + " #" + counter;
+      counter++;
+    }
+    fusedName = uniqueName;
+  }
+  
+  return {
+    name: fusedName,
+    rarity: fusedRarity,
+    class: tierClass[fusedRarity],
+    addonCount: Math.max(cake1.addonCount || 0, cake2.addonCount || 0)
+  };
+}
+
+function performFusion() {
+  if (selectedCakes.length !== 2) return;
+  
+  // Get the two selected cakes
+  const cake1 = collected[selectedCakes[0]];
+  const cake2 = collected[selectedCakes[1]];
+  const fusionCost = (getCoinValue(cake1.rarity) + getCoinValue(cake2.rarity)) * 5;
+
+  if (coins < fusionCost) {
+    showToast("Not enough coins to perform fusion!", "error");
+    return;
+  }
+
+  // Deduct cost
+  coins -= fusionCost;
+  
+  // Create the fused cake
+  const fusedCake = fuseCakes(cake1, cake2);
+  
+  // Remove the source cakes from the collection.
+  // Sort indices descending to avoid shifting issues during splice.
+  const indicesToRemove = [...selectedCakes].sort((a, b) => b - a);
+  indicesToRemove.forEach(index => {
+    collected.splice(index, 1);
+  });
+
+  // Add the fused cake to collection if it doesn't exist
+  if (!collected.find(c => c.name === fusedCake.name)) {
+    collected.push(fusedCake); // isTwiceBaked is implicitly false for fused cakes
+    addCoins(fusedCake.rarity, false);
+    checkAllAchievements();
+    showToast(`Successfully fused cakes into ${fusedCake.name} (${fusedCake.rarity})!`, 'success');
+  } else {
+    // If the cake already exists, just award coins
+    addCoins(fusedCake.rarity);
+    showToast(`You already have this fused cake, but gained coins!`, 'info');
+  }
+  
+  updateChallengeProgress("fuse");
+
+  // Update everything at the end
+  updateLeaderboard();
+  updateInventory();
+  updatePrestigeUI();
+  renderShop();
+  // Re-render the fusion grid since cakes have been removed
+  renderFusionGrid(); 
+  updateFusionResult(); // Update result display (will show "select two cakes")
+  saveGame();
+  
+  // Reset selection
+  selectedCakes = [];
+}
+
+// =========================
+// Gallery functions
+// =========================
+
+function renderGallery() {
+  const statsEl = document.getElementById('gallery-stats');
+  const gridEl = document.getElementById('gallery-grid');
+  // Calculate statistics
+  const total = collected.length;
+  const counts = { Common:0, Rare:0, Epic:0, Mythic:0, Cursed:0, Ultra:0, Divine:0, Cosmic:0, Singularity:0, Impossible:0, "Transcendent":0, "Unreal":0, "Finality":0, "[NULL]":0 };
+  collected.forEach(c => counts[c.rarity]++);
+  
+  // Display statistics
+  statsEl.innerHTML = `
+    <div class="row" style="justify-content: space-around;">
+      <div><strong>Total Cakes:</strong> ${formatNumber(total)}</div>
+      <div><span class="badge rarity-common">Common</span> ${formatNumber(counts.Common)}</div>
+      <div><span class="badge rarity-rare">Rare</span> ${formatNumber(counts.Rare)}</div>
+      <div><span class="badge rarity-epic">Epic</span> ${formatNumber(counts.Epic)}</div>
+      <div><span class="badge rarity-mythic">Mythic</span> ${formatNumber(counts.Mythic)}</div>
+      <div><span class="badge rarity-cursed">Cursed</span> ${formatNumber(counts.Cursed)}</div>
+          <div><span class="badge rarity-ultra">Ultra</span> ${formatNumber(counts.Ultra)}</div>
+          <div><span class="badge rarity-divine">Divine</span> ${formatNumber(counts.Divine)}</div>
+          <div><span class="badge rarity-cosmic">Cosmic</span> ${formatNumber(counts.Cosmic)}</div>
+          <div><span class="badge rarity-singularity">Singularity</span> ${formatNumber(counts.Singularity)}</div>
+          <div><span class="badge rarity-impossible">Impossible</span> ${formatNumber(counts.Impossible)}</div>
+          <div><span class="badge rarity-transcendent">Transcendent</span> ${formatNumber(counts.Transcendent)}</div>
+          <div><span class="badge rarity-unreal">Unreal</span> ${formatNumber(counts.Unreal)}</div>
+          <div><span class="badge rarity-finality">Finality</span> ${formatNumber(counts.Finality)}</div>
+          <div><span class="badge rarity-null">[NULL]</span> ${formatNumber(counts['[NULL]'])}</div>
+    </div>
+  `;
+  
+  // Display cakes in a grid
+  gridEl.innerHTML = "";
+  
+  if (total === 0) {
+    gridEl.innerHTML = "<p>Your gallery is empty. Go collect some cakes!</p>";
+    return;
+  }
+  
+  // Sort cakes by rarity (highest first) then by name
+  const sortedCakes = [...collected].sort((a, b) => {
+    const rarityDiff = rankIndex(b.rarity) - rankIndex(a.rarity);
+    if (rarityDiff !== 0) return rarityDiff;
+    return a.name.localeCompare(b.name);
+  });
+  
+  // Create a visual grid of cakes
+  sortedCakes.forEach(cake => {
+    const div = document.createElement('div');
+    div.className = `fusion-cake ${cake.class}`;
+    div.innerHTML = `
+      <div style="font-weight: bold; font-size: 1.1em;">${cake.name}</div>
+      <div style="font-size: 0.9em; margin-top: 5px;">${cake.rarity}</div>
+    `;
+    gridEl.appendChild(div);
+  });
+}
+
+// =========================
+// Daily Challenges functions
+// =========================
+
+function getChallengeTypes() {
+  const pLevel = prestige.level || 0;
+  const lc = lifetimeCoins || 1;
+
+  return [
+    // Existing challenges, but scaled
+    { type: "collect", desc: "Collect {count} cakes", target: () => 10 + pLevel * 5 + Math.floor(Math.random() * 10) },
+    { type: "rare", desc: "Collect {count} Rare or better cakes", target: () => 3 + Math.floor(pLevel / 2) + Math.floor(Math.random() * 3) },
+    { type: "coins", desc: "Earn {count} coins", target: () => 1000 + Math.floor(lc * 0.05) + pLevel * 500 },
+    { type: "prestige", desc: "Perform {count} prestiges", target: () => 1 + Math.floor(pLevel / 10) },
+
+    // New, more interesting challenges
+    { type: "collect_rarity", desc: "Find an Epic or better cake", target: () => rankIndex("Epic"), check: (val) => val >= rankIndex("Epic") },
+    { type: "addons", desc: "Find a cake with at least {count} add-ons", target: () => 3 + Math.floor(pLevel / 5) },
+    { type: "fuse", desc: "Fuse {count} cakes", target: () => 1 + Math.floor(pLevel / 8) },
+    { type: "bakery_cps", desc: "Reach {count} CPS from your bakery", target: () => 50 + pLevel * 25 },
+    { type: "sell", desc: "Sell {count} cakes", target: () => 5 + pLevel * 2 },
+  ];
+}
+
+function initDailyChallenges() {
+  const today = new Date().toISOString().split('T')[0];
+  
+  // Check if we need to generate new challenges
+  if (lastChallengeDate !== today || dailyChallenges.length === 0) {
+    const availableChallenges = getChallengeTypes();
+    dailyChallenges = [];
+    const usedIndexes = new Set();
+    while(dailyChallenges.length < 3 && usedIndexes.size < availableChallenges.length) {
+      const randomIndex = Math.floor(Math.random() * availableChallenges.length);
+      if (usedIndexes.has(randomIndex)) continue;
+      
+      usedIndexes.add(randomIndex);
+      const challengeType = availableChallenges[randomIndex];
+      const target = challengeType.target();
+      dailyChallenges.push({
+        id: dailyChallenges.length,
+        type: challengeType.type,
+        description: challengeType.desc.replace("{count}", formatNumber(target)),
+        target: target,
+        progress: 0,
+        completed: false,
+        // Store the check function if it exists
+        check: challengeType.check
+      });
+    }
+    lastChallengeDate = today;
+    const pLevel = prestige.level || 0;
+    challengeRewards = { 
+      coins: 500 + pLevel * 200 + Math.floor(Math.random() * 1000), 
+      shards: 2 + Math.floor(pLevel / 5) + Math.floor(Math.random() * 3) 
+    };
+  }
+}
+
+function renderChallenges() {
+  // Initialize challenges if needed
+  initDailyChallenges();
+  const listEl = document.getElementById('daily-challenges-list');
+  const rewardsEl = document.getElementById('rewards-list');
+  // Render challenges
+  listEl.innerHTML = "";
+  dailyChallenges.forEach(challenge => {
+    const div = document.createElement('div');
+    div.className = 'prestige-upgrade';
+    let progressText;
+    if (challenge.type === 'collect_rarity') {
+        progressText = challenge.completed ? 'Done!' : 'Not yet';
+    } else {
+        progressText = `${formatNumber(Math.min(challenge.progress, challenge.target))}/${formatNumber(challenge.target)}`;
+    }
+
+    div.innerHTML = `
+      <div class="prestige-upgrade-info">
+        <div class="prestige-upgrade-name">${challenge.description}</div>
+        <div class="prestige-upgrade-desc">Progress: ${progressText}</div>
+      </div>
+      <div class="prestige-upgrade-cost">${challenge.completed ? '✅ Completed' : '⏳ In Progress'}</div>
+    `;
+    listEl.appendChild(div);
+  });
+  
+  // Render rewards
+  rewardsEl.innerHTML = `
+    <div class="row" style="justify-content: center; gap: 20px;">
+      <div><strong>Coins:</strong> ${formatNumber(challengeRewards.coins)}</div>
+      <div><strong>Frosting Shards:</strong> ${formatNumber(challengeRewards.shards)}</div>
+    </div>
+  `;
+}
+
+// Function to update challenge progress
+function updateChallengeProgress(type, value = 1) {
+  // Initialize challenges if needed
+  initDailyChallenges();
+  
+  let challengeJustCompleted = false;
+  // Find matching challenges
+  dailyChallenges.forEach(challenge => {
+    if (challenge.completed || challenge.type !== type) return;
+
+    let wasCompleted = challenge.completed;
+
+    // Handle different types of progress updates
+    if (type === 'collect_rarity') {
+      if (challenge.check(value)) {
+        challenge.progress = challenge.target;
+      }
+    } else if (type === 'addons' || type === 'bakery_cps') {
+      challenge.progress = Math.max(challenge.progress, value);
+    } else {
+      // Default is incremental progress (collect, coins, prestige, sell, fuse)
+      challenge.progress += value;
+    }
+
+    if (challenge.progress >= challenge.target) {
+      challenge.completed = true;
+      if (!wasCompleted) {
+        challengeJustCompleted = true;
+      }
+    }
+  });
+
+  if (challengeJustCompleted) {
+    // Award rewards if any challenge was just completed
+    coins += challengeRewards.coins;
+    prestige.shards += challengeRewards.shards;
+    updateCoinsUI();
+    updatePrestigeUI();
+    renderShop();
+    showToast(`Challenge completed! +${formatNumber(challengeRewards.coins)} coins, +${formatNumber(challengeRewards.shards)} shards`, 'success');
+  }
+  
+  // After any progress, re-render the challenges UI if it's open
+  if (document.getElementById('challenges-backdrop').style.display === 'flex') {
+    renderChallenges();
+  }
+}
+
+// =========================
+// Bakery functions
+// =========================
+
+function calculateCPS() {
+  let totalCps = 0;
+  for (const upg of Object.values(bakery.upgrades)) {
+    totalCps += upg.level * upg.baseCps;
+  }
+  const prestigeBonus = 1 + (prestige.level * 0.05);
+  totalCps *= prestigeBonus;
+  // Apply Ascension bonus
+  const ascensionBonus = 1 + (galacticBlessings.bakeryOverdrive.level * 0.5);
+  totalCps *= ascensionBonus;
+  bakery.cps = totalCps;
+  updateChallengeProgress("bakery_cps", bakery.cps);
+  return totalCps;
+}
+
+function getBakeryUpgradeCost(key) {
+  const upg = bakery.upgrades[key];
+  return Math.floor(upg.baseCost * Math.pow(upg.costMultiplier, upg.level));
+}
+
+function renderBakery() {
+  calculateCPS();
+  document.getElementById('bakery-info').textContent = `Coins Per Second: ${formatNumber(bakery.cps.toFixed(1))}`;
+  const upgradesDiv = document.getElementById('bakery-upgrades');
+  upgradesDiv.innerHTML = "";
+  for (const [key, upg] of Object.entries(bakery.upgrades)) {
+    const cost = getBakeryUpgradeCost(key);
+    const canAfford = coins >= cost;
+    const button = document.createElement('button');
+    button.onclick = () => buyBakeryUpgrade(key);
+    button.disabled = !canAfford;
+    button.innerHTML = `${upg.name} (Lvl ${upg.level}) &mdash; Cost: ${formatNumber(cost)} coins <br><small>+${upg.baseCps.toFixed(1)} base CPS</small>`;
+    upgradesDiv.appendChild(button);
+  }
+}
+
+function buyBakeryUpgrade(key) {
+  const upg = bakery.upgrades[key];
+  const cost = getBakeryUpgradeCost(key);
+  if (coins < cost) return;  
+  coins -= cost;
+  upg.level++;
+  playSound('upgrade-sound');
+  updateCoinsUI();
+  renderBakery();
+  renderShop();
+  saveGame();
+}
+
+// =========================
+// Cake Generator Module
+// =========================
+const CakeGenerator = {
+  // Raw data stores
+  _flavors: ["Chocolate","Vanilla","Strawberry","Blueberry","Lemon","Carrot","Pumpkin","Coffee","Banana","Pineapple","Coconut","Peanut Butter","Raspberry","Matcha","Cookies & Cream","Cherry","Mango","Honey","Marshmallow","Maple","Rat Meat","Liquid Smoke","Pine Cleaner","Gamer Sweat","Asbestos","Cement","Mold Spore","Engine Grease","Lead Paint","Battery Acid","Lavender","Rose","Pistachio","Almond","Salted Caramel","Tiramisu","Red Velvet","Black Forest","Ube","Durian"],
+  _styles: ["Cheesecake","Shortcake","Cupcake","Layer","Sponge","Tart","Roll","Soufflé","Brownie","Pie","Radiator","Dumpster","Shoe","Tax Return","VHS Tape","Toilet","Carpet","Coffin","Brick","Portal","Anvil", "Singularity", "Existential Dread", "Unpaid Bill", "Dial-Up Modem", "Lag Spike", "Corrupted File", "Eldritch Horror", "Traffic Jam", "Bureaucracy", "Geode", "Tesseract", "Event Horizon","Bundt","Muffin","Pound","Angel Food","Genoise","Dacquoise","Macaron","Pancake Stack","Waffle Cone","Error 404"],
+  _adjectives: [{text:"Fluffy",bump:1,weight:40},{text:"Gooey",bump:1,weight:40},{text:"Crunchy",bump:1,weight:40},{text:"Golden",bump:1,weight:35},{text:"Sticky",bump:1,weight:35},{text:"Icy",bump:1,weight:35},{text:"Velvety",bump:1,weight:30},{text:"Toasted",bump:1,weight:30},{text:"Caramelized",bump:1,weight:30},{text:"Spicy",bump:1,weight:30},{text:"Minty",bump:1,weight:30},{text:"Savory",bump:1,weight:25},{text:"Glittery",bump:2,weight:18},{text:"Glowing",bump:2,weight:16},{text:"Frozen",bump:2,weight:16},{text:"Fiery",bump:2,weight:16},{text:"Haunted",bump:2,weight:12},{text:"Mystic",bump:2,weight:12},{text:"Forbidden",bump:2,weight:10},{text:"Dark",bump:2,weight:10},{text:"Government-Issue",bump:2,weight:8},{text:"Invisible",bump:3,weight:6},{text:"Radioactive",bump:3,weight:5},{text:"Nuclear",bump:3,weight:5},{text:"Cryptid",bump:3,weight:5},{text:"Expired Since 1997",bump:3,weight:4},{text:"Possessed",bump:3,weight:4},{text:"Quantum",bump:3,weight:4},{text:"Haunted by Taxes",bump:3,weight:3},{text:"Interdimensional",bump:3,weight:3},{text:"Glitching",bump:3,weight:3},{text:"Blursed",bump:3,weight:3},{text:"Illegal",bump:3,weight:3}],
+  _extras: [{text:"with Sprinkles",bump:1,weight:60},{text:"with Fudge",bump:1,weight:55},{text:"with Whipped Cream",bump:1,weight:55},{text:"with Nuts",bump:1,weight:45},{text:"with Berries",bump:1,weight:45},{text:"with Chili",bump:1,weight:40},{text:"with Cotton Candy",bump:1,weight:40},{text:"with Popcorn",bump:1,weight:35},{text:"with Jelly Beans",bump:1,weight:35},{text:"with Gold Dust",bump:3,weight:15},{text:"with Mystery Goo",bump:2,weight:25},{text:"with Legal Trouble",bump:2,weight:18},{text:"with Mild Explosions",bump:2,weight:18},{text:"with Arson",bump:3,weight:10},{text:"with Screeching Eels",bump:3,weight:8},{text:"with Haunting Whisper",bump:3,weight:7},{text:"with Screaming Faces",bump:4,weight:5},{text:"with Blood Sacrifice",bump:4,weight:3},{text:"with The Concept of Regret",bump:5,weight:1}],
+  _additionalExtras: [{text:"with Caramel Swirl",bump:1,weight:50},{text:"with Lemon Zest",bump:1,weight:45},{text:"with Chocolate Shavings",bump:1,weight:50},{text:"with Pistachios",bump:1,weight:42},{text:"with Almond Praline",bump:1,weight:40},{text:"with Toffee Bits",bump:1,weight:45},{text:"with Sea Salt Flakes",bump:1,weight:40},{text:"with Candied Orange Peel",bump:1,weight:38},{text:"with Void Sprinkles",bump:2,weight:22},{text:"with Quantum Crumbs",bump:2,weight:20},{text:"with Imaginary Berries",bump:2,weight:18},{text:"with Non-Newtonian Frosting",bump:2,weight:16},{text:"with Fourth-Wall Confetti",bump:2,weight:18},{text:"with Schrodinger's Candle",bump:2,weight:14},{text:"with Whispering Candles",bump:3,weight:8},{text:"with Ominous Runes",bump:3,weight:7},{text:"with Residual Ectoplasm",bump:3,weight:8},{text:"with Cursed Fondant",bump:3,weight:6},{text:"with Shadow Filling",bump:3,weight:7},{text:"with Staring Fondant Eyes",bump:3,weight:6},{text:"with Eldritch Icing",bump:4,weight:5},{text:"with Pixelated Topping",bump:2,weight:14},{text:"with Censor Bars",bump:2,weight:12},{text:"with Redacted Ingredients",bump:2,weight:12},{text:"with After-Dark Sprinkles",bump:2,weight:12},{text:"with Parental Advisory Sticker",bump:2,weight:16},{text:"with Bleeped-Out Frosting",bump:2,weight:12},{text:"with HR-Complaint Warning Label",bump:2,weight:8},{text:"and a Side of Fries",bump:1,weight:30},{text:"and an Existential Crisis",bump:3,weight:10},{text:"and a Tiny Hat",bump:2,weight:20},{text:"and a Monocle",bump:2,weight:18},{text:"and a Sense of Impending Doom",bump:4,weight:5},{text:"and a Forgotten Password",bump:2,weight:15},{text:"and a Low-Quality JPEG Artifact",bump:2,weight:15},{text:"and a Dial-up Modem Sound",bump:3,weight:8},{text:"and a Single, Perfect Tear",bump:3,weight:7},{text:"and a Vague Threat",bump:3,weight:6},{text:"and a Cease and Desist Letter",bump:4,weight:4},{text:"and a Small Pocket Dimension",bump:5,weight:2},{text:"and an Unsettling Aura",bump:3,weight:9},{text:"and an Unskippable Cutscene",bump:2,weight:13},{text:"and a Subscription Fee",bump:2,weight:11},{text:"with a Cherry on Top",bump:1,weight:50},{text:"with Chocolate Drizzle",bump:1,weight:50},{text:"with Edible Flowers",bump:2,weight:25},{text:"with Fruit Compote",bump:1,weight:40},{text:"with a Dusting of Cocoa",bump:1,weight:45},{text:"with Toasted Coconut",bump:1,weight:40},{text:"with a Hint of Cinnamon",bump:1,weight:40},{text:"with an Unlicensed Sample",bump:2,weight:15},{text:"with an Internal Monologue",bump:3,weight:10},{text:"with an Identity Crisis",bump:3,weight:10},{text:"with an Extra Dimension",bump:4,weight:5},{text:"with an Unresolved Plot Thread",bump:2,weight:12},{text:"with a Sense of Foreboding",bump:3,weight:9},{text:"with Poorly-Timed Ads",bump:2,weight:14},{text:"with a Surprise Audit",bump:3,weight:8},{text:"with an Unseen Entity",bump:4,weight:6},{text:"with a Vague Sense of Loss",bump:3,weight:9},{text:"with an Inconvenient Truth",bump:3,weight:8},{text:"with a Hint of Betrayal",bump:3,weight:7},{text:"and a Moral Compass (sold separately)",bump:2,weight:13},{text:"with a Hint of Irony",bump:2,weight:15},{text:"with an Unreliable Narrator",bump:3,weight:8},{text:"and a Plot Twist",bump:3,weight:7},{text:"and an Overdue Library Book",bump:2,weight:13},{text:"with a Single Frame of a Bee",bump:4,weight:4},{text:"and a Faint Smell of Ozone",bump:2,weight:11},{text:"with an In-App Purchase",bump:2,weight:14},{text:"and a Feeling of Being Watched",bump:3,weight:8},{text:"with a Non-Disclosure Agreement",bump:3,weight:6},{text:"and a Sense of Finality",bump:4,weight:4},{text:"with a Sprinkle of Existentialism",bump:3,weight:9},{text:"and a Free Trial",bump:1,weight:25}],
+  _additionalAdjectives: [{text:"Buttery",bump:1,weight:38},{text:"Zesty",bump:1,weight:34},{text:"Airy",bump:1,weight:36},{text:"Roasted",bump:1,weight:32},{text:"Candied",bump:1,weight:32},{text:"Nutty",bump:1,weight:34},{text:"Cinnamon-Dusted",bump:1,weight:30},{text:"Caramel-Drizzled",bump:1,weight:32},{text:"Non-Euclidean",bump:2,weight:12},{text:"Eldritch",bump:2,weight:12},{text:"Paradoxical",bump:2,weight:12},{text:"Unrendered",bump:2,weight:12},{text:"Temporal",bump:2,weight:14},{text:"Liminal",bump:2,weight:12},{text:"Anomalous",bump:2,weight:14},{text:"Cosmic",bump:2,weight:12},{text:"Schrodinger's",bump:2,weight:10},{text:"Hexed",bump:3,weight:7},{text:"Unhallowed",bump:3,weight:5},{text:"Ominous",bump:3,weight:6},{text:"Forsaken",bump:3,weight:5},{text:"Whispering",bump:3,weight:6},{text:"Doomed",bump:3,weight:4},{text:"After-Dark",bump:2,weight:10},{text:"Pixelated",bump:2,weight:12},{text:"Redacted",bump:2,weight:12},{text:"Bleeped",bump:2,weight:14},{text:"Parental-Advisory",bump:2,weight:10},{text:"Censored",bump:2,weight:10},{text:"Office-Inappropriate",bump:2,weight:8},{text:"PG-13",bump:2,weight:14},{text:"Smoked",bump:1,weight:30},{text:"Chilled",bump:1,weight:30},{text:"Syrupy",bump:1,weight:35},{text:"Glazed",bump:1,weight:35},{text:"Crystallized",bump:2,weight:18},{text:"Magnetic",bump:2,weight:15},{text:"Sentient",bump:3,weight:8},{text:"Forgotten",bump:2,weight:10},{text:"Ancient",bump:2,weight:10},{text:"Digital",bump:2,weight:14},{text:"Holographic",bump:3,weight:7},{text:"Glacial",bump:2,weight:15},{text:"Volcanic",bump:2,weight:15},{text:"Chaotic",bump:3,weight:6},{text:"Lawful",bump:3,weight:6},{text:"Neutral",bump:1,weight:20},{text:"Gelatinous",bump:1,weight:25},{text:"Singing",bump:2,weight:10},{text:"Floating",bump:3,weight:8},{text:"Time-Traveling",bump:4,weight:4},{text:"Silky",bump:1,weight:35},{text:"Rich",bump:1,weight:35},{text:"Decadent",bump:2,weight:20},{text:"Moist",bump:1,weight:40},{text:"Aromatic",bump:1,weight:30},{text:"Delicate",bump:1,weight:30},{text:"Hearty",bump:1,weight:25},{text:"Spongy",bump:1,weight:30},{text:"Aggressively",bump:3,weight:8},{text:"Soggy",bump:1,weight:10},{text:"Crying",bump:3,weight:7},{text:"Confused",bump:2,weight:10},{text:"Procedurally-Generated",bump:3,weight:9},{text:"Self-Aware",bump:4,weight:4},{text:"Weaponized",bump:3,weight:6},{text:"Bureaucratic",bump:2,weight:11},{text:"Post-Modern",bump:2,weight:13},{text:"Unsettlingly-Familiar",bump:3,weight:8},{text:"Low-Poly",bump:2,weight:15},{text:"Hyper-Realistic",bump:3,weight:9},{text:"Subatomic",bump:3,weight:5},{text:"Cryogenically-Frozen",bump:2,weight:10},{text:"Legally-Distinct",bump:2,weight:12},{text:"Poorly-Drawn",bump:1,weight:20},{text:"Unsupervised",bump:3,weight:8},{text:"Microwaved",bump:1,weight:25},{text:"Carbon-Dated",bump:2,weight:10},{text:"Ethically-Sourced",bump:1,weight:30},{text:"Morally-Ambiguous",bump:3,weight:7},{text:"System-Breaking",bump:4,weight:3},{text:"Self-Referential",bump:2,weight:13},{text:"Fourth-Wall-Aware",bump:3,weight:6}],
+  _additionalAdjectives: [{text:"Buttery",bump:1,weight:38},{text:"Zesty",bump:1,weight:34},{text:"Airy",bump:1,weight:36},{text:"Roasted",bump:1,weight:32},{text:"Candied",bump:1,weight:32},{text:"Nutty",bump:1,weight:34},{text:"Cinnamon-Dusted",bump:1,weight:30},{text:"Caramel-Drizzled",bump:1,weight:32},{text:"Non-Euclidean",bump:2,weight:12},{text:"Eldritch",bump:2,weight:12},{text:"Paradoxical",bump:2,weight:12},{text:"Unrendered",bump:2,weight:12},{text:"Temporal",bump:2,weight:14},{text:"Liminal",bump:2,weight:12},{text:"Anomalous",bump:2,weight:14},{text:"Cosmic",bump:2,weight:12},{text:"Schrodinger's",bump:2,weight:10},{text:"Hexed",bump:3,weight:7},{text:"Unhallowed",bump:3,weight:5},{text:"Ominous",bump:3,weight:6},{text:"Forsaken",bump:3,weight:5},{text:"Whispering",bump:3,weight:6},{text:"Doomed",bump:3,weight:4},{text:"After-Dark",bump:2,weight:10},{text:"Pixelated",bump:2,weight:12},{text:"Redacted",bump:2,weight:12},{text:"Bleeped",bump:2,weight:14},{text:"Parental-Advisory",bump:2,weight:10},{text:"Censored",bump:2,weight:10},{text:"Office-Inappropriate",bump:2,weight:8},{text:"PG-13",bump:2,weight:14},{text:"Smoked",bump:1,weight:30},{text:"Chilled",bump:1,weight:30},{text:"Syrupy",bump:1,weight:35},{text:"Glazed",bump:1,weight:35},{text:"Crystallized",bump:2,weight:18},{text:"Magnetic",bump:2,weight:15},{text:"Sentient",bump:3,weight:8},{text:"Forgotten",bump:2,weight:10},{text:"Ancient",bump:2,weight:10},{text:"Digital",bump:2,weight:14},{text:"Holographic",bump:3,weight:7},{text:"Glacial",bump:2,weight:15},{text:"Volcanic",bump:2,weight:15},{text:"Chaotic",bump:3,weight:6},{text:"Lawful",bump:3,weight:6},{text:"Neutral",bump:1,weight:20},{text:"Gelatinous",bump:1,weight:25},{text:"Singing",bump:2,weight:10},{text:"Floating",bump:3,weight:8},{text:"Time-Traveling",bump:4,weight:4},{text:"Silky",bump:1,weight:35},{text:"Rich",bump:1,weight:35},{text:"Decadent",bump:2,weight:20},{text:"Moist",bump:1,weight:40},{text:"Aromatic",bump:1,weight:30},{text:"Delicate",bump:1,weight:30},{text:"Hearty",bump:1,weight:25},{text:"Spongy",bump:1,weight:30},{text:"Aggressively",bump:3,weight:8},{text:"Soggy",bump:1,weight:10},{text:"Crying",bump:3,weight:7},{text:"Confused",bump:2,weight:10},{text:"Procedurally-Generated",bump:3,weight:9},{text:"Self-Aware",bump:4,weight:4},{text:"Weaponized",bump:3,weight:6},{text:"Bureaucratic",bump:2,weight:11},{text:"Post-Modern",bump:2,weight:13},{text:"Unsettlingly-Familiar",bump:3,weight:8},{text:"Low-Poly",bump:2,weight:15},{text:"Hyper-Realistic",bump:3,weight:9},{text:"Subatomic",bump:3,weight:5},{text:"Cryogenically-Frozen",bump:2,weight:10},{text:"Legally-Distinct",bump:2,weight:12},{text:"Poorly-Drawn",bump:1,weight:20},{text:"Unsupervised",bump:3,weight:8},{text:"Microwaved",bump:1,weight:25},{text:"Carbon-Dated",bump:2,weight:10},{text:"Ethically-Sourced",bump:1,weight:30},{text:"Morally-Ambiguous",bump:3,weight:7},{text:"System-Breaking",bump:4,weight:3},{text:"Self-Referential",bump:2,weight:13},{text:"Fourth-Wall-Aware",bump:3,weight:6},
+    // Universe-sized adjectives
+    {text:"Infinitely-Layered",bump:5,weight:2},
+    {text:"Self-Baking",bump:4,weight:4},
+    {text:"Universe-Sized",bump:6,weight:1},
+    {text:"Galaxy-Flavored",bump:5,weight:2},
+    {text:"Star-Forged",bump:5,weight:3},
+    {text:"Continuum-Breaking",bump:6,weight:1},
+    {text:"Reality-Warping",bump:6,weight:1},
+    {text:"Hyper-Dimensional",bump:5,weight:2},
+    {text:"Meta-Physical",bump:4,weight:5},
+    {text:"Post-Structuralist",bump:3,weight:7},
+    {text:"Pre-Historic",bump:2,weight:10},
+    {text:"Post-Apocalyptic",bump:3,weight:8},
+    {text:"Cybernetically-Enhanced",bump:3,weight:8},
+    {text:"Steam-Powered",bump:2,weight:12},
+    {text:"Clockwork",bump:2,weight:12},
+    {text:"Bio-Luminescent",bump:3,weight:9},
+    {text:"Photosynthetic",bump:3,weight:9},
+    {text:"Self-Replicating",bump:4,weight:4},
+    {text:"Gravity-Defying",bump:4,weight:5},
+    {text:"Faster-Than-Light",bump:5,weight:3},
+    {text:"Sub-Zero",bump:2,weight:10},
+    {text:"Super-Heated",bump:2,weight:10},
+    {text:"Diamond-Hard",bump:3,weight:7},
+    {text:"Gaseous",bump:2,weight:11},
+    {text:"Plasma-Infused",bump:4,weight:6},
+    {text:"Anti-Matter",bump:5,weight:3},
+    {text:"Dark-Matter",bump:5,weight:3},
+    {text:"Strange-Matter",bump:4,weight:4},
+    {text:"Charm-Quark",bump:4,weight:5},
+    {text:"Top-Quark",bump:4,weight:5},
+    {text:"Bottom-Quark",bump:4,weight:5},
+    {text:"Up-Quark",bump:4,weight:5},
+    {text:"Down-Quark",bump:4,weight:5},
+    {text:"Gluon-Glazed",bump:4,weight:6},
+    {text:"Higgs-Boson-Filled",bump:5,weight:4},
+    {text:"Neutrino-Sprinkled",bump:4,weight:6},
+    {text:"Tachyon-Topped",bump:5,weight:4},
+    {text:"Wormhole-Infested",bump:5,weight:3},
+    {text:"Event-Horizon-Edged",bump:6,weight:2},
+    {text:"Singularity-Centered",bump:6,weight:2},
+    {text:"Planck-Length",bump:5,weight:3},
+    {text:"String-Theory",bump:5,weight:3},
+    // Even more adjectives
+    {text:"AI-Generated",bump:3,weight:8},
+    {text:"Blockchain-Based",bump:4,weight:4},
+    {text:"Cloud-Hosted",bump:2,weight:10},
+    {text:"5G-Enabled",bump:3,weight:6},
+    {text:"Dadaist",bump:3,weight:7},
+    {text:"Surrealist",bump:3,weight:7},
+    {text:"Bauhaus",bump:2,weight:9},
+    {text:"Lovecraftian",bump:4,weight:5},
+    {text:"Logarithmic",bump:3,weight:6},
+    {text:"Exponential",bump:3,weight:6},
+    {text:"Fractal",bump:4,weight:4},
+    {text:"Imaginary-Number",bump:4,weight:4},
+    {text:"Hotfixed",bump:2,weight:12},
+    {text:"Nerfed",bump:2,weight:12},
+    {text:"Endgame-Content",bump:4,weight:5},
+    {text:"DLC-Required",bump:3,weight:8},
+    {text:"Pay-to-Win",bump:3,weight:7},
+    {text:"Early-Access",bump:2,weight:10},
+    {text:"Slightly-Damp",bump:1,weight:20},
+    {text:"Regretful",bump:2,weight:10},
+    {text:"Passive-Aggressive",bump:3,weight:8},
+    {text:"Gluten-Free",bump:1,weight:30},
+    {text:"Organic",bump:1,weight:30},
+    {text:"Fair-Trade",bump:1,weight:25},
+    {text:"Artisanal",bump:2,weight:20},
+    {text:"Small-Batch",bump:2,weight:18},
+    {text:"Farm-to-Table",bump:2,weight:15},
+    {text:"Deconstructed",bump:3,weight:9},
+    {text:"Sous-Vide",bump:3,weight:8},
+    {text:"Unethically-Sourced",bump:3,weight:7},
+    {text:"Morally-Flexible",bump:3,weight:7},
+    {text:"Legally-Questionable",bump:3,weight:6},
+    {text:"Highly-Caffeinated",bump:2,weight:15},
+    {text:"Zero-Calorie",bump:1,weight:20},
+    {text:"Sugar-Free",bump:1,weight:20},
+    {text:"Extra-Strength",bump:2,weight:14},
+    {text:"Maximum-Overdrive",bump:4,weight:5},
+    {text:"Turbo-Charged",bump:3,weight:9},
+    {text:"Hyper-Caffeinated",bump:3,weight:8},
+    {text:"Self-Destructing",bump:4,weight:4},
+    {text:"Weapon-Grade",bump:4,weight:5},
+    {text:"Tactical",bump:3,weight:8}
+  ],
+  _cosmicAdjectives: [{text:"Stardust-Coated",bump:5,weight:5},{text:"Nebula-Infused",bump:5,weight:4},{text:"Supernova-Powered",bump:6,weight:3}],
+  _cosmicExtras: [{text:"with a Black Hole Core",bump:5,weight:5},{text:"with Galactic Swirls",bump:5,weight:4},{text:"and a Pocket Universe",bump:6,weight:3}],
+
+  // Processed data stores
+  adjectives: [],
+  extras: [],
+
+  init() {
+    this.adjectives = [...this._adjectives];
+    this.extras = [...this._extras];
+
+    this._additionalAdjectives.forEach(adj => {
+      if (adj.bump === 3) adj.weight = Math.max(2, Math.floor(adj.weight * 0.6));
+      if (adj.bump === 4) adj.weight = Math.max(1, Math.floor(adj.weight * 0.5));
+      if (adj.bump === 2 && /After-Dark|Pixelated|Redacted|Bleeped|Parental|Censored|Office-Inappropriate|PG-13/.test(adj.text)) {
+        adj.weight = Math.max(4, Math.floor(adj.weight * 0.75));
+      }
+    });
+    this.adjectives.push(...this._additionalAdjectives);
+
+    this._additionalExtras.forEach(ext => {
+      if (ext.bump >= 3) ext.weight = Math.max(2, Math.floor(ext.weight * 0.6));
+      if (ext.bump === 4) ext.weight = Math.max(1, Math.floor(ext.weight * 0.5));
+      if (ext.bump === 2 && /After-Dark|Pixelated|Censor|Redacted|Parental|Bleeped|HR-Complaint/.test(ext.text)) {
+        ext.weight = Math.max(4, Math.floor(ext.weight * 0.75));
+      }
+    });
+    this.extras.push(...this._additionalExtras);
+  },
+
+  bumpToTier(totalBump, rareFinderBonus) {
+    const adjustedBump = totalBump + rareFinderBonus;
+    if (adjustedBump >= 85) return "[NULL]";
+    if (adjustedBump >= 75) return "Finality";
+    if (adjustedBump >= 65) return "Unreal";
+    if (adjustedBump >= 55) return "Transcendent";
+    if (adjustedBump >= 45) return "Impossible";
+    if (adjustedBump >= 38) return "Singularity";
+    if (adjustedBump >= 32) return "Cosmic";
+    if (adjustedBump >= 27) return "Divine";
+    if (adjustedBump >= 22) return "Ultra";
+    if (adjustedBump >= 17) return "Cursed";
+    if (adjustedBump >= 12) return "Mythic";
+    if (adjustedBump >= 7) return "Epic";
+    if (adjustedBump >= 3) return "Rare";
+    return "Common";
+  },
+
+  effectiveWeight(item, luck, prestigeLevel, prestigeLuckBoost) {
+    const totalLuck = luck + prestigeLuckBoost;
+    const prestigeBias = 1 + 0.08 * prestigeLevel;
+    const scale = 1 + 0.20 * totalLuck * item.bump;
+    return Math.max(1, Math.floor(item.weight * scale * prestigeBias));
+  },
+
+  weightedChoice(pool, luck, prestigeLevel, prestigeLuckBoost) {
+    const total = pool.reduce((sum, it) => sum + this.effectiveWeight(it, luck, prestigeLevel, prestigeLuckBoost), 0);
+    let r = Math.random() * total;
+    for (const it of pool) {
+      r -= this.effectiveWeight(it, luck, prestigeLevel, prestigeLuckBoost);
+      if (r <= 0) return it;
+    }
+    return pool[pool.length - 1];
+  },
+
+  chooseAdjectives(allAdjectives, luck, prestigeLevel, prestigeLuckBoost, rareFinderBonus) {
+    const chosen = [];
+    let pool = [...allAdjectives];
+    const maxAdjectives = 30;
+    const baseProbabilities = [0.80, 0.40, 0.25, 0.15, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.015, 0.01, 0.008, 0.006, 0.004, 0.002, 0.001, 0.0005, 0.0001, 8e-5, 6e-5, 4e-5, 2e-5, 1e-5, 8e-6, 6e-6, 4e-6, 2e-6, 1e-6];
+    const luckFactor = 0.02 * luck + 0.015 * prestigeLevel + 0.05 * rareFinderBonus;
+
+    for (let i = 0; i < maxAdjectives; i++) {
+      if (i >= baseProbabilities.length) break;
+      const probability = Math.min(0.95, baseProbabilities[i] + luckFactor);
+      if (pool.length > 0 && Math.random() < probability) {
+        const picked = this.weightedChoice(pool, luck, prestigeLevel, prestigeLuckBoost);
+        chosen.push(picked);
+        pool = pool.filter(e => e.text !== picked.text);
+      } else {
+        break;
+      }
+    }
+    return chosen;
+  },
+
+  chooseExtras(allExtras, luck, prestigeLevel, prestigeLuckBoost, rareFinderBonus) {
+    const chosen = [];
+    let pool = [...allExtras];
+    const maxExtras = 30;
+    const baseProbabilities = [0.60, 0.45, 0.35, 0.25, 0.20, 0.15, 0.12, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01, 0.008, 0.006, 0.004, 0.002, 0.001, 0.0008, 0.0006, 0.0004, 0.0002, 0.0001, 8e-5, 6e-5, 4e-5, 2e-5, 1e-5];
+    const luckFactor = 0.03 * luck + 0.02 * prestigeLevel + 0.05 * rareFinderBonus;
+
+    for (let i = 0; i < maxExtras; i++) {
+      if (i >= baseProbabilities.length) break;
+      const probability = Math.min(0.95, baseProbabilities[i] + luckFactor);
+      if (pool.length > 0 && Math.random() < probability) {
+        const picked = this.weightedChoice(pool, luck, prestigeLevel, prestigeLuckBoost);
+        chosen.push(picked);
+        pool = pool.filter(e => e.text !== picked.text);
+      } else {
+        break;
+      }
+    }
+    return chosen;
+  },
+
+  generate(gameState) {
+    const { upgrades, prestige, reawakening, cosmicPerks, prestigeUpgrades } = gameState;
+
+    let currentAdjectives = [...this.adjectives];
+    let currentExtras = [...this.extras];
+
+    if (reawakening.level > 0) {
+      currentAdjectives.push(...this._cosmicAdjectives);
+      currentExtras.push(...this._cosmicExtras);
+    }
+
+    const flavor = randomItem(this._flavors);
+    const style = randomItem(this._styles);
+
+    const luck = upgrades.luck.level;
+    const prestigeLevel = prestige.level;
+    const prestigeLuckBoost = prestigeUpgrades.luckBoost.level;
+    const rareFinderBonus = prestigeUpgrades.rareFinder.level * 0.5;
+
+    const pickedAdjectives = this.chooseAdjectives(currentAdjectives, luck, prestigeLevel, prestigeLuckBoost, rareFinderBonus);
+    const pickedExtras = this.chooseExtras(currentExtras, luck, prestigeLevel, prestigeLuckBoost, rareFinderBonus);
+
+    let totalBump = 0;
+    pickedAdjectives.forEach(a => totalBump += a.bump);
+    pickedExtras.forEach(e => totalBump += e.bump);
+
+    let isTwiceBaked = false;
+    if (cosmicPerks.twiceBaked.level > 0) {
+      const chance = cosmicPerks.twiceBaked.level * 0.02;
+      if (Math.random() < chance) {
+        isTwiceBaked = true;
+        totalBump *= 2.5;
+      }
+    }
+
+    const totalAddons = pickedAdjectives.length + pickedExtras.length;
+    const addonCountBonus = Math.floor(totalAddons / 2);
+    totalBump += addonCountBonus;
+
+    const rarity = this.bumpToTier(totalBump, rareFinderBonus);
+
+    let nameParts = [];
+    if (pickedAdjectives.length > 0) {
+      nameParts.push(pickedAdjectives.map(a => a.text).join(" "));
+    }
+    nameParts.push(flavor);
+    nameParts.push(style);
+
+    let name = nameParts.join(" ") + " Cake";
+    if (isTwiceBaked) {
+      name = "Twice-Baked " + name;
+    }
+
+    if (pickedExtras.length > 0) {
+      if (pickedExtras.length === 1) {
+        name += " " + pickedExtras[0].text;
+      } else {
+        const allButLast = pickedExtras.slice(0, -1).map(e => e.text).join(", ");
+        const lastExtra = pickedExtras[pickedExtras.length - 1].text;
+        name += " " + allButLast + " and " + lastExtra;
+      }
+    }
+
+    return {
+      name,
+      rarity,
+      class: tierClass[rarity],
+      addonCount: totalAddons,
+      isTwiceBaked
+    };
+  }
+};
+
+// =========================
+// Init
+// =========================
+
+function init(fullReset = false){
+  if (!fullReset) {
+    loadGame();
+  }
+  updateSettingsUI();
+  applySettings();
+  CakeGenerator.init(); // Initialize the cake generator data
+  initDailyChallenges(); // Initialize daily challenges after loading game data
+  updateInventory();
+  updateCoinsUI();
+  renderBakery();
+
+  setInterval(() => {
+    if (bakery.cps > 0) {
+      const coinsGained = bakery.cps;
+      coins += coinsGained;
+      lifetimeCoins += coinsGained;
+      updateCoinsUI();
+      updateChallengeProgress("coins", coinsGained);
+    }}, 1000);
+  updatePrestigeUI();
+  renderAchievementsList();
+  renderReawakeningUI();
+  if (fullReset) { // Only reset shop and speed display on full reawakening
+    document.getElementById("speedDisplay").textContent = "Auto-Roll Speed: N/A";
+    document.getElementById("cake-display-area").innerHTML = `<div class="cake-display-item">Click below to find a cake!</div>`;
+  }
+  renderShop();
+}
+window.addEventListener('beforeunload', saveGame);
+init();
+loadPlayerName();
+
+// Add event listener to player name input
+document.getElementById("playerName").addEventListener("input", updatePlayerName);
+</script>
+
+<script>
+  // Service workers are for web PWAs and don't work on the file:// protocol used by Electron.
+  // We can check if we're in Electron by looking for Node.js integration.
+  const isElectron = typeof process !== 'undefined' && process.versions && process.versions.electron;
+  if ('serviceWorker' in navigator && !isElectron) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').then(registration => {
+        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+      }, err => {
+        console.log('ServiceWorker registration failed: ', err);
+      });
+    });
+  }
+</script>
+</body>
+</html>
+```

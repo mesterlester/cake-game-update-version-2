@@ -1,0 +1,22 @@
+{
+  "name": "cake game",
+  "short_name": "cake game",
+  "description": "An incremental game about collecting near infinitely generated, cursed cakes.",
+  "start_url": "./html.html",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#fff8f0",
+  "theme_color": "#d2691e",
+  "icons": [
+    {
+      "src": "cake-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "cake-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
