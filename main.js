@@ -1,52 +1,79 @@
-const { app, BrowserWindow } = require('electron');
-const { autoUpdater } = require('electron-updater');
+const { app, BrowserWindow, dialog } = require('electron');
+const { autoUpdater } = require("electron-updater");
 const path = require('path');
+const log = require('electron-log');
 
-// Keep a global reference of the window object, if you don't, the window will
-// be closed automatically when the JavaScript object is garbage collected.
+// Configure electron-log to help with debugging
+autoUpdater.logger = log;
+autoUpdater.logger.transports.file.level = 'info';
+
 let mainWindow;
 
 function createWindow() {
-  // Create the browser window.
-  mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
-    icon: path.join(__dirname, 'assets/cake-icon-512.png'),
-    webPreferences: {
-      // It's good practice to use a preload script, but for simplicity, we'll omit it.
-    },
-  });
+    mainWindow = new BrowserWindow({
+        width: 800,
+        height: 600,
+        webPreferences: {
+            preload: path.join(__dirname, 'preload.js'),
+            nodeIntegration: true,
+            contextIsolation: false
+        }
+    });
 
-  // and load the html.html of the app.
-  mainWindow.loadFile('html.html');
-
-  // Emitted when the window is closed.
-  mainWindow.on('closed', function () {
-    // Dereference the window object.
-    mainWindow = null;
-  });
+    // Load your HTML file
+    mainWindow.loadFile('html.html');
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-app.whenReady().then(() => {
-  createWindow();
-
-  // This will immediately check for updates and notify the user if a new version is available.
-  autoUpdater.checkForUpdatesAndNotify();
-
-  app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+// Check for updates when the app is ready
+app.on('ready', () => {
+    log.info('App is ready. Checking for updates...');
+    // Only check for updates if the app is packaged
+    if (app.isPackaged) {
+        autoUpdater.checkForUpdatesAndNotify();
     }
-  });
+    createWindow();
 });
 
-// Quit when all windows are closed, except on macOS.
-app.on('window-all-closed', function () {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+// Event listener for when an update is available
+autoUpdater.on('update-available', () => {
+    log.info('Update available. Downloading...');
+    dialog.showMessageBox({
+        type: 'info',
+        title: 'New Update Available',
+        message: 'A new version of the game is available and is downloading in the background. We will let you know when it is ready to install!'
+    });
+});
+
+// Event listener for when an update has been downloaded
+autoUpdater.on('update-downloaded', () => {
+    log.info('Update downloaded. Prompting to install...');
+    dialog.showMessageBox({
+        type: 'question',
+        buttons: ['Restart Now', 'Later'],
+        defaultId: 0,
+        title: 'Update Ready to Install',
+        message: 'A new version has been downloaded. Restart the application now to apply the update?',
+    }).then(result => {
+        if (result.response === 0) {
+            autoUpdater.quitAndInstall();
+        }
+    });
+});
+
+// Event listener for errors during the update process
+autoUpdater.on('error', (error) => {
+    log.error('There was an error updating the application:', error);
+});
+
+// Quit when all windows are closed, except on macOS
+app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+        app.quit();
+    }
+});
+
+app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow();
+    }
 });
